@@ -117,6 +117,11 @@ body.alarm-warn #flash{display:block;animation:fwarn .8s infinite alternate}
 .tn{font-size:18px;font-weight:700}
 .scl{font-size:14px;opacity:.9;margin-top:2px}
 .tm.wait{border-color:var(--acc)}
+.tm .gt{font-size:15px;font-variant-numeric:tabular-nums;margin-top:3px}
+.tm .gt b{font-size:20px;color:var(--acc)}
+.tm .gt[data-act]{cursor:pointer;padding:3px 0}
+.kp{min-width:46px;padding:0 8px;font-size:20px;font-weight:700}
+.gcv{font-size:28px;font-variant-numeric:tabular-nums;min-width:78px;text-align:center}
 .ev.evlast{font-size:18px;font-weight:700;padding:10px 8px;background:var(--panel2);border-radius:8px;margin-bottom:4px}
 .ico{display:block;margin:auto}
 .row input{min-width:0}
@@ -159,6 +164,9 @@ const ICONS = {
 const ico = n => '<svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>';
 
 /* ---------- state ---------- */
+/* Optional game clock (scoreboard time) recorded with penalties: off, counts down, counts up per period, counts up over the whole game */
+const GCLK_ORDER = ['off', 'down', 'up', 'cum'];
+const GCLK_TXT = {off: 'Game clock: off', down: 'Clock ↓ counts down', up: 'Clock ↑ per period', cum: 'Clock ↑ whole game'};
 function blank() {
   const sp = DEF.sports.find(x => x.id === DEF.defaultSport) || DEF.sports[0];
   return {teams: [], games: [], tags: clone(DEF.tags), sports: clone(DEF.sports).map(normSport), templates: {}, cur: null,
@@ -179,6 +187,8 @@ function normSport(s) {
   delete s.pen;
   s.cards.forEach(c => { if (!c.id) c.id = uid(); if (!Array.isArray(c.durs)) c.durs = []; c.outAt = Math.max(0, parseInt(c.outAt, 10) || 0); c.c = (c.c || 0) % CARD_COLORS.length; });
   if (s.otLabel == null) s.otLabel = 'OT';
+  if (!GCLK_ORDER.includes(s.gclk)) s.gclk = 'off';
+  s.perMin = Math.max(0, parseInt(s.perMin, 10) || 0);
   if (s.scoring == null) s.scoring = true;
   s.fouls = !!s.fouls; s.foulLimit = Math.max(1, parseInt(s.foulLimit, 10) || 3);
   if (s.primary !== 'foul') s.primary = 'score';
@@ -295,6 +305,30 @@ function dupSet(list) {
 const lastName = n => { const p = String(n).trim().split(/\s+/); return p[p.length - 1] || ''; };
 const fmtDur = s => s >= 60 ? (s / 60) + ' min' : s + ' s';
 const fmtT = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const fmtG = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+/* Keypad digits to seconds: "523" = 5:23, "45" = 0:45. '' = nothing typed, null = invalid (seconds above 59) */
+function gcParse(d) {
+  d = String(d || '').replace(/\D/g, '').slice(-4); if (!d) return '';
+  const sec = parseInt(d.slice(-2), 10), min = parseInt(d.slice(0, -2) || '0', 10);
+  return sec > 59 ? null : min * 60 + sec;
+}
+/* Game-clock time at which a penalty ends. Carries into the next period when the period length is known. */
+function penEnd(sp, per, gt, dur) {
+  const L = (sp.perMin || 0) * 60, up = sp.gclk !== 'down';
+  let end = up ? gt + dur : gt - dur, p = per;
+  if (sp.gclk === 'cum') { if (L > 0) while (end > p * L) p++; return {sec: end, per: p}; }
+  if (L <= 0) return end < 0 ? {sec: null, per: p + 1} : {sec: end, per: p};
+  if (up) while (end > L) { end -= L; p++; } else while (end < 0) { end += L; p++; }
+  return {sec: end, per: p};
+}
+const gEndTxt = (sp, q, ge, gp) => ge == null ? perTxt(sp, gp) : fmtG(ge) + (gp !== q ? ' (' + perShort(sp, gp) + ')' : '');
+const gtSum = (sp, e) => '@ ' + fmtG(e.gt) + (e.gp != null ? ' → ' + gEndTxt(sp, e.p, e.ge, e.gp) : '');
+/* Attaches the game time to a penalty event and its timer (if any) */
+function penGT(sp, e, t, secs) {
+  e.gt = secs; delete e.ge; delete e.gp;
+  if (e.d) { const r = penEnd(sp, e.p, secs, e.d); e.ge = r.sec; e.gp = r.per; }
+  if (t) { t.gs = secs; t.gq = e.p; t.ge = e.ge; t.gp = e.gp; }
+}
 /* Starts waiting penalty timers (all, or only one) and moves the linked penalty event to the actual start time */
 function startWaiting(g, onlyId) {
   const now = Date.now();
@@ -433,6 +467,8 @@ function sportCard(s) {
     '<label>Period name (Half, Quarter, Set, Inning ...)</label><input value="' + esc(s.label) + '" ' + inp('label') + '>' +
     '<label>Overtime label (OT gives OT1, OT2 ...; always available after the last ' + esc(lc) + ')</label><input value="' + esc(s.otLabel) + '" ' + inp('otLabel') + '>' +
     '<label>Reset the Breaks checklist for every ' + esc(lc) + ' (otherwise checks stay until you reset them)</label>' + tog('sp-brk', s.brkReset !== false, s.brkReset !== false ? 'Reset per ' + esc(lc) + ': on' : 'Reset per ' + esc(lc) + ': off') +
+    '<label>Game clock (optional): record the scoreboard time with a penalty and show when it ends. Direction can be changed per game.</label><div class="row">' + tog('sp-gclk', s.gclk !== 'off', GCLK_TXT[s.gclk]) +
+    '<input type="number" min="0" style="width:80px" value="' + s.perMin + '" ' + inp('perMin') + '><span class="mute small">min per ' + esc(lc) + ' (0 = unknown)</span></div>' +
     '</div><div>' +
     '<label>Scoring (Goal, Point, Run ...)</label><div class="row">' + tog('sp-scoring', s.scoring, s.scoring ? 'Tracked' : 'Off') + '<input class="grow" style="width:auto" value="' + esc(s.score) + '" ' + inp('score') + '></div>' +
     '<label>Fouls per player</label><div class="row">' + tog('sp-fouls', s.fouls, s.fouls ? 'Tracked' : 'Off') +
@@ -536,8 +572,13 @@ function shortWho(g, side, id) {
   return e ? ((e.n ? '#' + e.n + ' ' : '') + lastName(e.name)) : '?';
 }
 function tmClass(t) { if (t.st === 'done') return 'done'; if (t.st === 'wait') return 'wait'; const g = cur(); return (g && g.clk && t.rem <= Math.min(10000, t.dur * 0.25)) ? 'warn' : ''; }
+function gtLine(t) {
+  const g = cur(), sp = g && spOf(g); if (!sp) return '';
+  if (t.gs != null) return '<div class="gt"' + (sp.gclk !== 'off' ? ' data-act="tm-gt" data-id="' + t.id + '"' : '') + '>' + fmtG(t.gs) + ' → <b>' + esc(t.gp != null ? gEndTxt(sp, t.gq, t.ge, t.gp) : '') + '</b></div>';
+  return sp.gclk !== 'off' && t.st !== 'done' ? '<div class="gt"><button data-act="tm-gt" data-id="' + t.id + '" style="min-height:32px;padding:0 8px">⏱ Game time</button></div>' : '';
+}
 function tmLabel(t) {
-  return '<b>' + (t.side === 'home' ? 'H' : 'A') + ' ' + esc(t.label) + '</b>' + (t.cn ? ' <span class="small mute">' + esc(t.cn) + '</span>' : '') +
+  return '<b>' + (t.side === 'home' ? 'H' : 'A') + ' ' + esc(t.label) + '</b>' + (t.cn ? ' <span class="small mute">' + esc(t.cn) + '</span>' : '') + gtLine(t) +
     (t.st === 'done' ? '<div class="small" style="color:#ffd0d2;font-weight:700">Announce return!</div>' : t.st === 'wait' ? '<div class="small" style="color:var(--acc);font-weight:700">Waiting for restart</div>' : '');
 }
 function tmBtns(t) {
@@ -574,6 +615,7 @@ function evText(sp, e, n) {
   const c = cardOf(sp, e.c), bits = [];
   if (c || e.cn) bits.push(esc(c ? c.name : e.cn));
   if (e.d) bits.push(fmtDur(e.d));
+  if (e.gt != null) bits.push(esc(gtSum(sp, e)));
   if (c && c.outAt > 0 && n >= c.outAt) bits.push('OUT');
   return 'Penalty' + (bits.length ? ' (' + bits.join(', ') + ')' : '');
 }
@@ -586,6 +628,15 @@ function rbPanel(g) {
     '<div class="mute small" style="margin-bottom:8px">' + done + ' of ' + items.length + ' announced' + (ph === 'brk' ? ' · after ' + esc(g.per <= sp.periods ? sp.label.toLowerCase() + ' ' + g.per : sp.otLabel + (g.per - sp.periods)) : '') + '</div>' +
     items.map(i => { const d = g.chk[rKey(g, ph, i.id)]; return '<div class="ritem ' + (d ? 'done' : '') + '" data-act="rchk" data-id="' + i.id + '"><span class="badge">' + (d ? '✓' : '') + '</span><div><div class="rt">' + esc(i.t || '(untitled)') + '</div>' + (i.d ? '<div class="rd">' + esc(i.d) + '</div>' : '') + '</div></div>'; }).join('') +
     '<div class="row" style="margin-top:8px"><input id="qa" class="grow" style="width:auto" placeholder="Add item ..."><button data-act="p-qadd" title="Add item" aria-label="Add item">' + ico('plus') + '</button></div></div>';
+}
+function clockRow(sp) {
+  if (sp.gclk === 'off') return '';
+  const d = String(S.ui.gc || '').replace(/\D/g, '').slice(-4), bad = d && gcParse(d) === null;
+  const shown = d ? parseInt(d.slice(0, -2) || '0', 10) + ':' + d.slice(-2).padStart(2, '0') : '–:––';
+  const kp = '1234567890'.split('').map(k => '<button class="kp" data-act="gk" data-k="' + k + '">' + k + '</button>').join('');
+  return '<div class="row" style="flex-basis:100%"><span class="mute small">Game time</span><b class="gcv' + (d ? '' : ' mute') + '"' + (bad ? ' style="color:var(--bad)"' : '') + '>' + shown + '</b>' + kp +
+    '<button class="kp" data-act="gk" data-k="x" title="Delete digit" aria-label="Delete digit">⌫</button>' +
+    '<span class="mute small" style="margin-left:auto">Period</span><input type="number" inputmode="numeric" min="0" style="width:64px" value="' + (sp.perMin || '') + '" placeholder="0" data-inp="gsp"><span class="mute small">min</span></div>';
 }
 function viewPlay() {
   const g = cur(), sp = spOf(g);
@@ -618,7 +669,8 @@ function viewPlay() {
     sub = '<div class="row"' + subStyle + '><span class="mute small">Card</span>' +
       sp.cards.map(k => '<button style="border-color:' + cardCol(k) + ';' + (k.id === c.id ? 'background:' + cardCol(k) + ';color:#04121f;font-weight:700' : 'color:' + cardCol(k)) + '" data-act="pcard" data-id="' + esc(k.id) + '">' + esc(k.name) + '</button>').join('') +
       (c.durs.length ? '<span class="mute small">Suspension</span>' + c.durs.map(d => '<button class="' + (S.ui.pen === d ? 'on' : '') + '" data-act="pdur" data-d="' + d + '">' + fmtDur(d) + '</button>').join('') : '<span class="mute small">No suspension</span>') +
-      (c.outAt ? '<span class="mute small">' + (c.outAt === 1 ? 'Player is out' : 'Player is out at card ' + c.outAt) + '</span>' : '') + '</div>';
+      (c.outAt ? '<span class="mute small">' + (c.outAt === 1 ? 'Player is out' : 'Player is out at card ' + c.outAt) + '</span>' : '') +
+      '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" style="margin-left:auto" data-act="gclk">' + GCLK_TXT[sp.gclk] + '</button></div>' + clockRow(sp);
   }
   const modes = modesOf(sp);
   const scoreBar = '<div class="sc"><div class="sh" style="text-align:right"><div class="tn" style="color:var(--home)">' + esc(g.home.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('home')) + '</div>' : '') + '</div>' +
@@ -704,6 +756,7 @@ const acts = {
   'sp-add'() { S.sports.push(normSport({id: 'sp-' + uid(), name: 'New sport', periods: 2, label: 'Half', score: 'Goal'})); save(); render(); },
   'sp-del'(el) { if (!arm(el)) return; if (S.sports.length < 2) { toast('Keep at least one sport'); return; } S.sports = S.sports.filter(s => s.id !== el.dataset.id); save(); render(); },
   'sp-brk'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.brkReset = x.brkReset === false; save(); render(); },
+  'sp-gclk'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.gclk = GCLK_ORDER[(GCLK_ORDER.indexOf(x.gclk) + 1) % GCLK_ORDER.length]; save(); render(); },
   'sp-keep'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.keep = !x.keep; save(); render(); },
   'sp-fouls'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.fouls = !s.fouls; save(); render(); },
   'sp-scoring'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.scoring = !s.scoring; save(); render(); },
@@ -784,6 +837,21 @@ const acts = {
     if (!g.clk) { g.clk = true; startWaiting(g); } else startWaiting(g, t.id);
     lastTick = performance.now(); save(); render();
   },
+  gclk() { const sp = spOf(cur()); sp.gclk = GCLK_ORDER[(GCLK_ORDER.indexOf(sp.gclk) + 1) % GCLK_ORDER.length]; S.ui.gc = ''; save(); render(); },
+  gk(el) {
+    const k = el.dataset.k, d = String(S.ui.gc || '');
+    S.ui.gc = k === 'x' ? d.slice(0, -1) : (d.length < 4 ? d + k : d); save(); render();
+  },
+  /* sets (or replaces) the game time of an existing penalty with the digits typed on the keypad */
+  'tm-gt'(el) {
+    const g = cur(), sp = spOf(g), t = g.tm.find(x => x.id === el.dataset.id), e = t && g.ev.find(x => x.tm === t.id); if (!e) return;
+    const secs = gcParse(S.ui.gc);
+    if (secs === '' || secs === null) {
+      if (modesOf(sp).includes('pen')) S.ui.mode = 'pen';
+      save(); render(); toast(secs === null ? 'Invalid game time, type it again' : 'Type the game time on the keypad, then tap again'); return;
+    }
+    penGT(sp, e, t, secs); S.ui.gc = ''; save(); render(); toast('Game time ' + gtSum(sp, e));
+  },
   tap(el) {
     const g = cur(), sp = spOf(g), side = el.dataset.side, id = el.dataset.id, mode = S.ui.mode;
     if (!mode) return;
@@ -804,7 +872,14 @@ const acts = {
       const e = {id: uid(), ts: Date.now(), p: g.per, s: side, e: id, t: 'pen', c: c.id, cn: c.name, d: dur};
       if (tid) e.tm = tid;
       g.ev.push(e);
-      toast(c.name + (dur ? ' ' + fmtDur(dur) : '') + ' ' + sd + ': ' + nm + (outWhy(g, sp, id) ? ' OUT' : '') + (dur ? ' (starts when play resumes)' : ''), true);
+      let gx = '';
+      if (sp.gclk !== 'off' && S.ui.gc) {
+        const gs = gcParse(S.ui.gc);
+        if (gs === null) gx = ' · invalid game time, not recorded';
+        else if (gs !== '') { penGT(sp, e, tid && g.tm.find(x => x.id === tid), gs); gx = ' · ' + gtSum(sp, e); }
+        S.ui.gc = '';
+      }
+      toast(c.name + (dur ? ' ' + fmtDur(dur) : '') + ' ' + sd + ': ' + nm + (outWhy(g, sp, id) ? ' OUT' : '') + gx + (dur ? ' (starts when play resumes)' : ''), true);
     }
     if (mode !== baseMode(sp) && !sp.keep) S.ui.mode = baseMode(sp);
     save(); render();
@@ -847,6 +922,7 @@ function importJson(txt) {
 /* ---------- inputs ---------- */
 const inps = {
   draft(el) { S.ui.draft[el.dataset.k] = el.value; },
+  gsp(el) { spOf(cur()).perMin = Math.max(0, parseInt(el.value, 10) || 0); },
   tf(el) { team()[el.dataset.k] = el.value; },
   tp(el) { team().players.find(p => p.id === el.dataset.id)[el.dataset.k] = el.value; },
   'ci-f'(el) { findE(cur(), el.dataset.side, el.dataset.id)[el.dataset.k] = el.value; },
@@ -857,6 +933,7 @@ const inps = {
   sp(el) {
     const s = S.sports.find(x => x.id === el.dataset.id), k = el.dataset.k, v = el.value;
     if (k === 'periods' || k === 'foulLimit') s[k] = Math.max(1, parseInt(v, 10) || 1);
+    else if (k === 'perMin') s.perMin = Math.max(0, parseInt(v, 10) || 0);
     else if (k === 'goalTypes') s.goalTypes = [...new Set(v.split(',').map(x => x.trim()).filter(Boolean))];
     else s[k] = v;
   },

@@ -18,6 +18,7 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 - **Overtime**: after the last regular period the period buttons continue with `OT1`, `OT2`, ... (label configurable per sport).
 - **Penalty cards**: per sport you define cards (e.g. green, yellow, red) with a colour, optional suspension durations and an exclusion threshold (`1` = red card, the player is marked out, like the fifth foul in basketball). A card without duration only records the event.
 - **Penalty timers**: assign a penalty card and a player, the countdown starts only when you tell the app that play has resumed. Visual warning before the end, full-screen flashing at expiry until you confirm, so a return to play is never forgotten. The clock stops automatically when no penalty is left. The time of a penalty event is set to the moment its countdown actually starts.
+- **Game clock** (optional, off by default): the countdown above runs on real time, but the referee's time is the scoreboard. In the Penalty row, switch *Game clock* on and choose the direction: `↓ counts down`, `↑ per period` (clock restarts every period) or `↑ whole game` (clock keeps running across periods). The direction is stored per game, so you can fix it on the spot when a scoreboard is set up differently than expected. Before you tap the player, type the scoreboard time on the keypad (digits only, `523` = 5:23, `45` = 0:45). Leave it empty to skip it. The timer card then shows the start time and the clock time at which the penalty ends (`5:23 → 3:23`). If you could not type it in time, tap *⏱ Game time* on the timer card later. Typing a new time and tapping the time line replaces a wrong entry. With the period length filled in, an end time beyond the period is carried into the next one (`13:45 (2/4)`). Without it, a countdown that runs out shows only the next period. The time is also written to the event log.
 - **Fouls** (optional per sport): counted per player with a limit, e.g. water polo or basketball. Per sport you can choose whether scoring and fouls are tracked at all, which one is primary (the mode the Game tab starts in and returns to), and whether the app stays in the selected mode after an entry ("Keep mode").
 - **Generic by design**: sports, number and names of periods (halves, quarters, sets, innings, ...), scoring name, goal types, penalty cards and player tags are all configurable. The presets live in `defaults.json`.
 - **Roster import**: paste a table copied from Word, a PDF or a web page.
@@ -47,7 +48,7 @@ Players without a number are imported without one. The import warns about duplic
 ## Settings
 
 - **Tags**: short codes with a label and colour, e.g. `T` goalkeeper, `K` captain. Tags marked *Priority* are listed first in lineups.
-- **Sports**: name, number of periods, period name, overtime label, scoring (on/off, name), foul tracking (on/off, limit), primary record type, *Keep mode*, special goal types, penalty cards and whether the Breaks checklist is reset for every period. Defaults are provided for indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball. A game keeps the settings it was created with.
+- **Sports**: name, number of periods, period name, overtime label, scoring (on/off, name), foul tracking (on/off, limit), primary record type, *Keep mode*, special goal types, penalty cards and whether the Breaks checklist is reset for every period, game clock default and period length. Both can be changed per game in the Penalty row. Defaults are provided for indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball. A game keeps the settings it was created with.
 - **Penalty cards** (per sport): name, colour, suspension durations in seconds (comma separated for several options, e.g. `300, 600` for a yellow card; empty = no suspension) and *out at* (`0` = never, `1` = red card, `2` = out with the second card of that type).
 
 ## Presets (`defaults.json`)
@@ -110,7 +111,7 @@ Everything is stored in the browser's local storage on the device. Nothing is ev
 ## Limitations
 
 - No live data connection to leagues or scoreboards, rosters are imported by copy and paste.
-- The game clock is not tracked, only wall-clock time of events and penalty countdowns that you start and stop by hand.
+- The scoreboard clock is not read or tracked. Events carry the wall-clock time, and the game time of a penalty is only what you type in. Penalty countdowns are started and stopped by hand. Overtime periods are assumed to be as long as regular ones when carrying a penalty over.
 - Substitutions are not tracked.
 - Data is per device and browser, there is no sync between devices (use the backup file).
 
