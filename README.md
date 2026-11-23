@@ -39,7 +39,7 @@ Copy a roster table and paste it under *Teams > Import roster*. The parser reads
 | Token | Meaning |
 | --- | --- |
 | `7` | A number (1 to 3 digits). Applies to the next name. |
-| `T`, `K`, ... | Any tag code you defined in *Settings*. Applies to the next name. |
+| `G`, `C`, ... | Any tag code you defined in *Settings*. Applies to the next name. |
 | `Trainer:`, `Coach:`, `Staff:` | Everything after it is read as coaches or staff. |
 | anything else | A player name. |
 
@@ -47,7 +47,7 @@ Players without a number are imported without one. The import warns about duplic
 
 ## Settings
 
-- **Tags**: short codes with a label and colour, e.g. `T` goalkeeper, `K` captain. Tags marked *Priority* are listed first in lineups.
+- **Tags**: short codes with a label and colour, e.g. `G` goalkeeper, `C` captain. Tags marked *Priority* are listed first in lineups.
 - **Sports**: name, number of periods, period name, overtime label, scoring (on/off, name), foul tracking (on/off, limit), primary record type, *Keep mode*, special goal types, penalty cards and whether the Breaks checklist is reset for every period, game clock default and period length. Both can be changed per game in the Penalty row. Defaults are provided for indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball. A game keeps the settings it was created with.
 - **Penalty cards** (per sport): name, colour, suspension durations in seconds (comma separated for several options, e.g. `300, 600` for a yellow card; empty = no suspension) and *out at* (`0` = never, `1` = red card, `2` = out with the second card of that type).
 
