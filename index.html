@@ -477,7 +477,7 @@ function sortedPl(list) {
 }
 function viewTeams() {
   const t = team();
-  const list = S.teams.map(x => '<button class="team ' + (t && t.id === x.id ? 'on' : '') + '" data-act="tsel" data-id="' + x.id + '">' + esc(x.name) + ' <span class="mute small">(' + x.players.length + ')</span></button>').join('') || '<div class="mute">No teams yet.</div>';
+  const list = [...S.teams].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'})).map(x => '<button class="team ' + (t && t.id === x.id ? 'on' : '') + '" data-act="tsel" data-id="' + x.id + '">' + esc(x.name) + ' <span class="mute small">(' + x.players.length + ')</span></button>').join('') || '<div class="mute">No teams yet.</div>';
   let ed = '<div class="mute" style="margin-bottom:12px">Select a team on the left, or import one below.</div>';
   if (t) {
     const byName = S.ui.tsort === 'name';
