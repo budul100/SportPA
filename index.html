@@ -49,6 +49,7 @@ h3{margin:0 0 8px;font-size:16px}
 input.dup{border-color:var(--warn);background:#3a2d12}
 .pi{border-bottom:1px solid var(--line);padding:6px 0}
 .pi textarea{min-height:56px;margin-top:6px}
+textarea[data-auto]{overflow:hidden;resize:none}
 .intro{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:10px 14px;margin-bottom:8px;min-height:72px}
 .intro .n{font-size:44px;font-weight:800;min-width:90px;text-align:right}
 .intro .nm{font-size:32px;font-weight:700;line-height:1.1}
@@ -566,7 +567,7 @@ function viewPlan() {
   const sec = ([k, n]) => '<div class="card"><h3>' + n + '</h3>' + g.plan[k].map((it, i) => '<div class="pi"><div class="row"><input class="grow" style="width:auto" placeholder="Title" value="' + esc(it.t) + '" data-inp="pi" data-ph="' + k + '" data-id="' + it.id + '" data-k="t">' +
     '<button data-act="p-up" data-ph="' + k + '" data-id="' + it.id + '"' + (i === 0 ? ' disabled' : '') + '>↑</button><button data-act="p-down" data-ph="' + k + '" data-id="' + it.id + '"' + (i === g.plan[k].length - 1 ? ' disabled' : '') + '>↓</button>' +
     '<button class="danger" data-act="p-del" data-ph="' + k + '" data-id="' + it.id + '">×</button></div>' +
-    '<textarea placeholder="Details: sponsor text, standings, notes ..." data-inp="pi" data-ph="' + k + '" data-id="' + it.id + '" data-k="d">' + esc(it.d) + '</textarea></div>').join('') +
+    '<textarea placeholder="Details: sponsor text, standings, notes ..." data-auto="1" data-inp="pi" data-ph="' + k + '" data-id="' + it.id + '" data-k="d">' + esc(it.d) + '</textarea></div>').join('') +
     '<button data-act="p-add" data-ph="' + k + '" style="margin-top:8px">+ Add item</button></div>';
   return '<h2>Schedule</h2><div class="mute small" style="margin-bottom:10px">Your script for this game. Items and their details show up as a checklist: Pre-game in the Intro tab, Breaks and Post-game in the Game tab. ' + (spOf(g).brkReset !== false ? 'Breaks are checked off separately for every ' + esc(spOf(g).label.toLowerCase()) + '.' : 'Breaks checks carry over between periods; reset them in the Game tab.') + '</div>' +
     '<div class="grid2"><div>' + sec(PH[0]) + sec(PH[2]) + '</div><div>' + sec(PH[1]) +
@@ -753,6 +754,13 @@ let dataMsg = '';
 const VIEWS = {games: viewGames, teams: viewTeams, settings: viewSettings, plan: viewPlan, checkin: viewCheckin, intro: () => viewIntro() + '<div style="height:110px"></div><button class="nextbtn" data-act="ann-next">Announce next ▶</button>', play: viewPlay, data: viewData};
 
 /* ---------- render ---------- */
+/* Grows a textarea with its content (no inner scrollbar); the page scroll position is kept */
+function autosize(el) {
+  const y = window.scrollY;
+  el.style.height = 'auto';
+  el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + 'px';
+  window.scrollTo(0, y);
+}
 let wl = null;
 async function wake() { try { if ('wakeLock' in navigator && !wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) { /* not available */ } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S && S.ui.view === 'play') wake(); });
@@ -760,6 +768,7 @@ function render() {
   if (!cur() && ['plan', 'checkin', 'intro', 'play'].includes(S.ui.view)) S.ui.view = 'games';
   const y = window.scrollY, sideEl = document.querySelector('.side'), sy = sideEl ? sideEl.scrollTop : 0;
   $('#app').innerHTML = nav() + '<main>' + VIEWS[S.ui.view]() + '</main>';
+  document.querySelectorAll('textarea[data-auto]').forEach(autosize);
   window.scrollTo(0, y);
   const s2 = document.querySelector('.side'); if (s2) s2.scrollTop = sy;
   if (S.ui.view === 'play') wake();
@@ -993,7 +1002,7 @@ const inps = {
   }
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && acts[el.dataset.act]) acts[el.dataset.act](el, e); });
-document.addEventListener('input', e => { const el = e.target, h = el.dataset && el.dataset.inp; if (h && inps[h]) { inps[h](el); save(); } });
+document.addEventListener('input', e => { const el = e.target, h = el.dataset && el.dataset.inp; if (el.dataset && el.dataset.auto) autosize(el); if (h && inps[h]) { inps[h](el); save(); } });
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.id === 'impfile' && el.files[0]) { el.files[0].text().then(importJson); return; }
