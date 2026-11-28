@@ -369,29 +369,66 @@ function parseRoster(text) {
   }
   const isNum = t => /^\d{1,3}$/.test(t);
   const isFl = t => { const p = t.split(/[\s,\/]+/).filter(Boolean); return p.length > 0 && p.every(x => codes.includes(x)); };
-  let teamName = '', mode = 'p', pn = null, pf = [];
+  const isStaff = t => /^(trainer|coach|coaches|staff|betreuer)s?:?$/i.test(t);
+  /* Layout: the number stands either before the name ("7" / "Name") or below it ("Name" / "7").
+     Decided by the last entry of the player block: a number there means the numbers follow the names. */
+  const si = tk.findIndex(isStaff), core = (si < 0 ? tk : tk.slice(0, si)).filter(t => !isFl(t));
+  const after = core.length > 1 && isNum(core[core.length - 1]) && !isNum(core[0]);
+  /* Tag codes written behind a name ("Anna Spieker TW") become tags */
+  const splitSuffix = name => {
+    let r = name, f = [], m;
+    while ((m = r.match(/^(.+\S)\s+(\S+)$/)) && codes.includes(m[2])) { f.unshift(m[2]); r = m[1]; }
+    return {name: r, f};
+  };
+  /* Comparison key: lower case, without a trailing unknown abbreviation such as "K" */
+  const base = n => n.replace(/\s+[A-ZÄÖÜ]{1,3}$/, '').toLowerCase();
+  let teamName = '', mode = 'p', pn = null, pf = [], pend = 0, orphan = 0;
   const players = [], staff = [], warn = [];
   for (let i = 0; i < tk.length; i++) {
     const t = tk[i], nxt = tk[i + 1];
-    if (/^(trainer|coach|coaches|staff|betreuer)s?:?$/i.test(t)) { mode = 's'; pn = null; pf = []; continue; }
-    if (isNum(t)) { mode = 'p'; pn = t; continue; }
-    if (isFl(t)) { pf = pf.concat(t.split(/[\s,\/]+/).filter(Boolean)); continue; }
+    if (isStaff(t)) { mode = 's'; pn = null; pf = []; pend = 0; continue; }
+    if (isNum(t)) {
+      if (!after) { mode = 'p'; pn = t; continue; }
+      if (mode === 's') continue;
+      if (!pend) { orphan++; continue; }
+      /* the number belongs to the last name and to directly preceding repeats of it (same name written twice) */
+      let j = players.length - 1;
+      players[j].n = t;
+      while (j > players.length - pend && base(players[j - 1].name) === base(players[players.length - 1].name)) { j--; players[j].n = t; }
+      pend = 0; continue;
+    }
+    if (isFl(t)) {
+      const fl = t.split(/[\s,\/]+/).filter(Boolean);
+      if (after && pend) players[players.length - 1].f = players[players.length - 1].f.concat(fl); else pf = pf.concat(fl);
+      continue;
+    }
     if (mode === 's') {
-      if (nxt && isNum(nxt)) {
+      if (!after && nxt && isNum(nxt)) {
         if (t.toLowerCase() === teamName.toLowerCase()) { mode = 'p'; continue; }
         warn.push('Another team block "' + t + '" was ignored'); break;
       }
       staff.push(t); continue;
     }
-    if (!players.length && pn === null && !teamName && nxt && isNum(nxt)) { teamName = t; continue; }
-    if (teamName && pn === null && t.toLowerCase() === teamName.toLowerCase() && nxt && isNum(nxt)) continue;
-    players.push({name: t, n: pn || '', f: pf}); pn = null; pf = [];
+    if (!after && !players.length && pn === null && !teamName && nxt && isNum(nxt)) { teamName = t; continue; }
+    if (!after && teamName && pn === null && t.toLowerCase() === teamName.toLowerCase() && nxt && isNum(nxt)) continue;
+    const s = splitSuffix(t);
+    players.push({name: s.name, n: pn || '', f: pf.concat(s.f)}); pn = null; pf = []; if (after) pend++;
   }
-  const seen = new Map(), out = []; let removed = 0;
+  /* repeated entries: same number and name anywhere, or the same name twice in a row (one copy may carry an abbreviation, one may lack the number) */
+  const seen = new Map(), out = [], unk = new Set(); let removed = 0;
   for (const p of players) {
     p.f = normF(p.f);
-    const k = p.n + '|' + p.name.toLowerCase();
-    if (seen.has(k)) { removed++; const q = seen.get(k); q.f = normF(q.f.concat(p.f)); continue; }
+    const prev = out[out.length - 1], k = p.n + '|' + p.name.toLowerCase();
+    let q = seen.get(k);
+    if (!q && prev && base(prev.name) === base(p.name) && (!prev.n || !p.n || prev.n === p.n)) q = prev;
+    if (q) {
+      removed++; q.f = normF(q.f.concat(p.f));
+      if (!q.n) q.n = p.n;
+      if (p.name.length < q.name.length) { const m = q.name.match(/\s+([A-ZÄÖÜ]{1,3})$/); if (m) unk.add(m[1]); q.name = p.name; }
+      else { const m = p.name.match(/\s+([A-ZÄÖÜ]{1,3})$/); if (m && p.name !== q.name) unk.add(m[1]); }
+      seen.set(q.n + '|' + q.name.toLowerCase(), q);
+      continue;
+    }
     seen.set(k, p); out.push(p);
   }
   const cn = {}, cm = {};
@@ -401,6 +438,8 @@ function parseRoster(text) {
   if (dm.length) warn.push('Duplicate names: ' + [...new Set(dm)].join(', '));
   const nn = out.filter(p => !p.n).length; if (nn) warn.push(nn + ' without number');
   if (removed) warn.push(removed + ' repeated entries removed');
+  if (orphan) warn.push(orphan + ' number(s) without a name ignored');
+  if (unk.size) warn.push('Unknown tag code(s) dropped from repeated names: ' + [...unk].join(', ') + ' (add them under Settings > Player tags to import them as tags)');
   return {team: teamName, players: out, staff: [...new Set(staff)], warn};
 }
 
@@ -408,7 +447,7 @@ function parseRoster(text) {
 function nav() {
   const v = S.ui.view, g = cur();
   const b = (k, t, ti) => '<button data-act="view" data-v="' + k + '"' + (ti ? ' title="' + ti + '" aria-label="' + ti + '"' : '') + ' class="' + (v === k ? 'on' : '') + '">' + t + '</button>';
-  return '<nav><img class="brandimg" src="icon-192.png" alt="SportPA" title="SportPA"><span class="ver verv">' + esc(appVer) + '</span>' + b('games', 'Games') + b('teams', 'Teams') + '<span class="sep"></span>' +
+  return '<nav><img class="brandimg" src="icon-192.png" alt="SportPA" title="SportPA"><span class="ver verv">' + esc(appVer) + '</span>' + b('teams', 'Teams') + b('games', 'Games') + '<span class="sep"></span>' +
     (g ? b('plan', 'Schedule') + b('checkin', 'Check-in') + b('intro', 'Intro') + b('play', 'Game') : '') +
     '<span class="sep"></span>' + b('settings', ico('gear'), 'Settings') + b('data', ico('disk'), 'Data') +
     '<span class="navr">' + (g ? '<span class="mute small">' + esc(g.home.name) + ' vs ' + esc(g.away.name) + '</span>' : '') + '<b id="now" class="now"></b></span></nav>';
