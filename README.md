@@ -22,6 +22,7 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 - **Fouls** (optional per sport): counted per player with a limit, e.g. water polo or basketball. Per sport you can choose whether scoring and fouls are tracked at all, which one is primary (the mode the Game tab starts in and returns to), and whether the app stays in the selected mode after an entry ("Keep mode").
 - **Generic by design**: sports, number and names of periods (halves, quarters, sets, innings, ...), scoring name, goal types, penalty cards and player tags are all configurable. The presets live in `defaults.json`.
 - **Roster import**: paste a table copied from Word, a PDF or a web page.
+- **Team roster order**: in the Teams tab the roster can be sorted by number (default, players without number last) or by last name. This only changes the display.
 - **Current time** with seconds is always visible.
 - Works offline once installed, keeps the screen awake during the game where the browser supports it.
 

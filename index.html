@@ -170,7 +170,7 @@ const GCLK_TXT = {off: 'Game clock: off', down: 'Clock ↓ counts down', up: 'Cl
 function blank() {
   const sp = DEF.sports.find(x => x.id === DEF.defaultSport) || DEF.sports[0];
   return {teams: [], games: [], tags: clone(DEF.tags), sports: clone(DEF.sports).map(normSport), templates: {}, cur: null,
-    ui: {view: 'games', team: null, gk: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false, coachFirst: false,
+    ui: {view: 'games', team: null, tsort: 'num', gk: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false, coachFirst: false,
       draft: {sport: sp.id, home: '', away: '', date: today()}}};
 }
 function mkPlan(spId, S) {
@@ -221,6 +221,7 @@ function migrate(S) {
   if (S.ui.evp == null) S.ui.evp = false;
   if (S.ui.hold == null) S.ui.hold = false;
   if (S.ui.coachFirst == null) S.ui.coachFirst = false;
+  if (S.ui.tsort !== 'name') S.ui.tsort = 'num';
   if (S.ui.card === undefined) S.ui.card = null;
   if (S.ui.gt == null) S.ui.gt = '';
   return S;
@@ -469,19 +470,26 @@ function viewGames() {
 }
 
 let impMsg = '';
+/* Roster order in the Teams tab (display only): by number (default, numberless last) or by last name */
+function sortedPl(list) {
+  const nm = (a, b) => lastName(a.name).localeCompare(lastName(b.name)) || a.name.localeCompare(b.name);
+  return [...list].sort(S.ui.tsort === 'name' ? nm : (a, b) => (numOf(a) - numOf(b)) || nm(a, b));
+}
 function viewTeams() {
   const t = team();
   const list = S.teams.map(x => '<button class="team ' + (t && t.id === x.id ? 'on' : '') + '" data-act="tsel" data-id="' + x.id + '">' + esc(x.name) + ' <span class="mute small">(' + x.players.length + ')</span></button>').join('') || '<div class="mute">No teams yet.</div>';
   let ed = '<div class="mute" style="margin-bottom:12px">Select a team on the left, or import one below.</div>';
   if (t) {
-    const rows = t.players.map(p => '<div class="pl"><input inputmode="numeric" placeholder="No." value="' + esc(p.n) + '" data-inp="tp" data-k="n" data-id="' + p.id + '">' +
+    const byName = S.ui.tsort === 'name';
+    const rows = sortedPl(t.players).map(p => '<div class="pl"><input inputmode="numeric" placeholder="No." value="' + esc(p.n) + '"' + (byName ? '' : ' data-rr="1"') + ' data-inp="tp" data-k="n" data-id="' + p.id + '">' +
       '<span class="fl">' + S.tags.map(g => tagBtn(g.code, p.f.includes(g.code), 'data-act="tpflag" data-f="' + esc(g.code) + '" data-id="' + p.id + '"')).join('') + '</span>' +
-      '<input placeholder="Name" value="' + esc(p.name) + '" data-inp="tp" data-k="name" data-id="' + p.id + '">' +
+      '<input placeholder="Name" value="' + esc(p.name) + '"' + (byName ? ' data-rr="1"' : '') + ' data-inp="tp" data-k="name" data-id="' + p.id + '">' +
       '<input placeholder="Say as" value="' + esc(p.ph || '') + '" data-inp="tp" data-k="ph" data-id="' + p.id + '">' +
       '<button data-act="tpdel" data-id="' + p.id + '">×</button></div>').join('');
     ed = '<div class="card"><label>Team name</label><input value="' + esc(t.name) + '" data-inp="tf" data-k="name">' +
       '<label>Coaches / staff</label><input value="' + esc(t.staff || '') + '" data-inp="tf" data-k="staff">' +
-      '<h3 style="margin-top:12px">Roster (' + t.players.length + ')</h3>' + rows +
+      '<div class="row" style="margin-top:12px;margin-bottom:6px;justify-content:space-between"><h3 style="margin:0">Roster (' + t.players.length + ')</h3><span class="row"><span class="mute small">Sort</span>' +
+      '<button class="' + (byName ? '' : 'on') + '" data-act="tsort" data-v="num">Number</button><button class="' + (byName ? 'on' : '') + '" data-act="tsort" data-v="name">Last name</button></span></div>' + rows +
       '<div class="row" style="margin-top:8px"><button data-act="tpadd">+ Player</button><button class="danger" data-act="tdel" title="Delete team" aria-label="Delete team">' + ico('x') + '</button></div></div>';
   }
   const imp = '<div class="card"><h3>Import roster</h3><div class="mute small">Copy a table from Word or a web page and paste it here. Number, tags, name and coaches are recognised.</div>' +
@@ -767,6 +775,7 @@ const acts = {
     S.ui.view = el.dataset.v; save(); render();
   },
   /* teams */
+  tsort(el) { S.ui.tsort = el.dataset.v === 'name' ? 'name' : 'num'; save(); render(); },
   tsel(el) { S.ui.team = el.dataset.id; impMsg = ''; save(); render(); },
   tdel(el) { if (!arm(el)) return; S.teams = S.teams.filter(t => t.id !== S.ui.team); S.ui.team = null; save(); render(); },
   tpadd() { team().players.push({id: uid(), name: '', n: '', f: [], ph: ''}); save(); render(); },
