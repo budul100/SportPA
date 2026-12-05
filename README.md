@@ -46,7 +46,7 @@ Copy a roster table and paste it under *Teams > New team* (choose the sport firs
 | `Trainer:`, `Coach:`, `Staff:` | Everything after it is read as coaches or staff. |
 | anything else | A player name. |
 
-Players without a number are imported without one. The import warns about duplicate numbers, duplicate names and players without number, and removes entries that appear twice (common when copying from a layout with repeated blocks). Numbers can stand before the name or below it (name first, then number). The layout is detected from the last entry of the pasted block. A name written twice in a row (for example once with an abbreviation like `K`) is imported once. When numbers come before the names, the first line before the first number is used as team name.
+Names written as `Vollmer, Sebastian` are imported as `Sebastian Vollmer` (also for coaches, if only one word or a name particle such as `van` precedes the comma). Players without a number are imported without one. The import warns about duplicate numbers, duplicate names and players without number, and removes entries that appear twice (common when copying from a layout with repeated blocks). Numbers can stand before the name or below it (name first, then number). The layout is detected from the last entry of the pasted block. A name written twice in a row (for example once with an abbreviation like `K`) is imported once. When numbers come before the names, the first line before the first number is used as team name.
 
 ## Settings
 

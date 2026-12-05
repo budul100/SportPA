@@ -390,6 +390,17 @@ function toast(msg, undo) {
 }
 
 /* ---------- roster parser ---------- */
+/* "Vollmer, Sebastian" becomes "Sebastian Vollmer". A trailing abbreviation such as "K" stays at the end. */
+function flipName(name) {
+  const m = name.match(/^([^,]+),\s*([^,]+)$/);
+  if (!m || /^(jr|sr|ii|iii|iv)\.?$/i.test(m[2].trim())) return name;
+  let first = m[2].trim(), abbr = '';
+  const a = first.match(/^(.+?)(\s+[A-ZÄÖÜ]{1,3})$/);
+  if (a) { first = a[1]; abbr = a[2]; }
+  return first + ' ' + m[1].trim() + abbr;
+}
+/* Staff lines may also be lists ("Hans Meier, Eva Roth"): only flip if the part before the comma looks like a surname */
+const flipStaff = t => /^((van|von|de|der|den|da|di|le|la)\s+)*[^\s,]+,[^,]+$/i.test(t) ? flipName(t) : t;
 function parseRoster(text, tags) {
   const codes = tags.map(t => t.code);
   const raw = [];
@@ -414,7 +425,7 @@ function parseRoster(text, tags) {
   const splitSuffix = name => {
     let r = name, f = [], m;
     while ((m = r.match(/^(.+\S)\s+(\S+)$/)) && codes.includes(m[2])) { f.unshift(m[2]); r = m[1]; }
-    return {name: r, f};
+    return {name: flipName(r.replace(/[\s,;]+$/, '')), f};
   };
   /* Comparison key: lower case, without a trailing unknown abbreviation such as "K" */
   const base = n => n.replace(/\s+[A-ZÄÖÜ]{1,3}$/, '').toLowerCase();
@@ -443,7 +454,7 @@ function parseRoster(text, tags) {
         if (t.toLowerCase() === teamName.toLowerCase()) { mode = 'p'; continue; }
         warn.push('Another team block "' + t + '" was ignored'); break;
       }
-      staff.push(t); continue;
+      staff.push(flipStaff(t)); continue;
     }
     if (!after && !players.length && pn === null && !teamName && nxt && isNum(nxt)) { teamName = t; continue; }
     if (!after && teamName && pn === null && t.toLowerCase() === teamName.toLowerCase() && nxt && isNum(nxt)) continue;
