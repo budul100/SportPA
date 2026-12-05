@@ -37,7 +37,7 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 
 ## Roster import
 
-Copy a roster table and paste it under *Teams > Import roster*. The parser reads cells and lines in order and understands:
+Copy a roster table and paste it under *Teams > New team* (choose the sport first), or select an existing team to append to or replace its roster. The parser reads cells and lines in order and understands:
 
 | Token | Meaning |
 | --- | --- |

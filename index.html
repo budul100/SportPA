@@ -516,8 +516,8 @@ function sortedPl(list) {
 }
 function viewTeams() {
   const t = team();
-  const list = [...S.teams].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'})).map(x => '<button class="team ' + (t && t.id === x.id ? 'on' : '') + '" data-act="tsel" data-id="' + x.id + '">' + esc(x.name) + ' <span class="mute small">(' + x.players.length + ')</span></button>').join('') || '<div class="mute">No teams yet.</div>';
-  let ed = '<div class="mute" style="margin-bottom:12px">Select a team on the left, or import one below.</div>';
+  const list = [...S.teams].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'})).map(x => '<button class="team ' + (t && t.id === x.id ? 'on' : '') + '" data-act="tsel" data-id="' + x.id + '">' + esc(x.name) + ' <span class="mute small">(' + x.players.length + ')</span></button>').join('');
+  let ed = '';
   if (t) {
     const byName = S.ui.tsort === 'name', tags = teamTags(t);
     const rows = sortedPl(t.players).map(p => '<div class="pl"><input inputmode="numeric" placeholder="No." value="' + esc(p.n) + '"' + (byName ? '' : ' data-rr="1"') + ' data-inp="tp" data-k="n" data-id="' + p.id + '">' +
@@ -532,12 +532,14 @@ function viewTeams() {
       '<button class="' + (byName ? '' : 'on') + '" data-act="tsort" data-v="num">Number</button><button class="' + (byName ? 'on' : '') + '" data-act="tsort" data-v="name">Last name</button></span></div>' + rows +
       '<div class="row" style="margin-top:8px"><button data-act="tpadd">+ Player</button><button class="danger" data-act="tdel" title="Delete team" aria-label="Delete team">' + ico('x') + '</button></div></div>';
   }
-  const imp = '<div class="card"><h3>Import roster</h3><div class="mute small">Copy a table from Word or a web page and paste it here. Number, tags, name and coaches are recognised.</div>' +
-    '<label>Sport for a new team (replace and append use the sport of the selected team)</label><select data-inp="impsport">' + sportOpts(S.ui.impSport) + '</select>' +
+  /* "New team" and the import into an existing team are separate cards, so the sport choice only shows up for new teams */
+  const imp = '<div class="card"><h3>' + (t ? 'Import roster' : 'New team') + '</h3>' +
+    (t ? '' : '<label style="margin-top:0">Sport (defines the player tags)</label><select data-inp="impsport">' + sportOpts(S.ui.impSport) + '</select>') +
+    '<div class="mute small" style="margin-top:8px">Copy a table from Word or a web page and paste it here. Number, tags, name and coaches are recognised.' + (t ? '' : ' Leave empty to start with an empty team.') + '</div>' +
     '<textarea id="imp" placeholder="Number, tags, name ..." style="min-height:120px;margin-top:8px"></textarea>' +
-    '<div class="row" style="margin-top:8px"><button class="pri" data-act="timp" data-m="new">As new team</button>' +
-    (t ? '<button data-act="timp" data-m="replace">Replace roster</button><button data-act="timp" data-m="append">Append</button>' : '') + '</div>' + impMsg + '</div>';
-  return '<h2>Teams</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + list + '</div><div>' + ed + imp + '</div></div>';
+    '<div class="row" style="margin-top:8px">' + (t ? '<button data-act="timp" data-m="append">Append to roster</button><button data-act="timp" data-m="replace">Replace roster</button>' : '<button class="pri" data-act="timp" data-m="new">Create team</button>') + '</div>' + impMsg + '</div>';
+  const add = '<button class="team ' + (t ? '' : 'on') + '" data-act="tsel" data-id="">New team …</button>';
+  return '<h2>Teams</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + add + list + '</div><div>' + ed + imp + '</div></div>';
 }
 
 const orderTxt = o => o.map(k => INTRO_NAMES[k]).join(' → ');
@@ -847,12 +849,13 @@ const acts = {
     let t = team();
     const sportId = m === 'new' || !t ? S.ui.impSport : t.sport;
     const r = parseRoster($('#imp').value, sportById(sportId).tags);
-    if (!r.players.length) { impMsg = '<div class="warnbox">No players recognised.</div>'; render(); return; }
+    const empty = m === 'new' && !$('#imp').value.trim();
+    if (!r.players.length && !empty) { impMsg = '<div class="warnbox">No players recognised.</div>'; render(); return; }
     const mk = p => ({id: uid(), name: p.name, n: p.n, f: p.f.slice(), ph: ''});
     if (m === 'new' || !t) { t = {id: uid(), sport: sportId, name: r.team || 'New team', staff: r.staff.join(', '), players: r.players.map(mk)}; S.teams.push(t); S.ui.team = t.id; }
     else if (m === 'replace') { t.players = r.players.map(mk); if (r.staff.length) t.staff = r.staff.join(', '); }
     else { const have = new Set(t.players.map(p => p.n + '|' + p.name.toLowerCase())); r.players.forEach(p => { if (!have.has(p.n + '|' + p.name.toLowerCase())) t.players.push(mk(p)); }); }
-    impMsg = '<div class="okbox">' + r.players.length + ' players imported' + (r.staff.length ? ', coaches: ' + esc(r.staff.join(', ')) : '') + '.</div>' + r.warn.map(w => '<div class="warnbox">' + esc(w) + '</div>').join('');
+    impMsg = empty ? '' : '<div class="okbox">' + r.players.length + ' players imported' + (r.staff.length ? ', coaches: ' + esc(r.staff.join(', ')) : '') + '.</div>' + r.warn.map(w => '<div class="warnbox">' + esc(w) + '</div>').join('');
     save(); render();
   },
   /* settings */
