@@ -12,7 +12,7 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 
 - **Schedule**: your announcement script per game (sponsors, standings, notices), split into pre-game, breaks and post-game. Every item can carry a detail text. Pre-game items are checked off in the Intro tab, breaks and post-game in the Game tab. The Breaks checklist can be reset for every period or carried over (set per sport, see *Settings*). Save a schedule as a template per sport.
 - **Check-in**: confirm who is present, change numbers on the spot, set tags (goalkeeper, captain, ...), add pronunciation hints, enter coaches and officials. Duplicate numbers are highlighted.
-- **Intro**: large, readable introduction lists: Pre-game items (the match as "Home vs Away" plus your own items from the Schedule, e.g. last meeting, standings, top scorers), officials, away team and home team. Tap to strike off a name, or use the *Announce next* button to strike off the next one and scroll on. Coaches can be listed before or after the players.
+- **Intro**: large, readable introduction lists: Pre-game items (the match as "Home vs Away" plus your own items from the Schedule, e.g. last meeting, standings, top scorers), officials, away team and home team. Tap to strike off a name, or use the *Announce next* button to strike off the next one and scroll on. The order of officials, away and home team and the position of the coaches (before or after the players) are set per sport and can be changed per game in the Intro tab.
 - **Game**: both rosters side by side. Tap a player to log a goal, foul or penalty, depending on the mode. Which of these a sport records, and which one is primary, is set per sport. Running score, scorers in the top bar (sorted by goals, then number, with special goal types), undo. The event log shows time with seconds, period (e.g. `2/4` or `OT1`), player and action with the detail in brackets: the score after a goal, the foul number (`3/5`), or the card and duration of a penalty.
 - **Special goals**: per sport you can define goal types (penalty corner, home run, ...). Pick the type before tapping the scorer; it applies to that one entry.
 - **Overtime**: after the last regular period the period buttons continue with `OT1`, `OT2`, ... (label configurable per sport).
@@ -20,6 +20,7 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 - **Penalty timers**: assign a penalty card and a player, the countdown starts only when you tell the app that play has resumed. Visual warning before the end, full-screen flashing at expiry until you confirm, so a return to play is never forgotten. The clock stops automatically when no penalty is left. The time of a penalty event is set to the moment its countdown actually starts.
 - **Game clock** (optional, off by default): the countdown above runs on real time, but the referee's time is the scoreboard. In the Penalty row, switch *Game clock* on and choose the direction: `↓ counts down`, `↑ per period` (clock restarts every period) or `↑ whole game` (clock keeps running across periods). The direction is stored per game, so you can fix it on the spot when a scoreboard is set up differently than expected. Before you tap the player, type the scoreboard time on the keypad (digits only, `523` = 5:23, `45` = 0:45). Leave it empty to skip it. The timer card then shows the start time and the clock time at which the penalty ends (`5:23 → 3:23`). If you could not type it in time, tap *⏱ Game time* on the timer card later. Typing a new time and tapping the time line replaces a wrong entry. With the period length filled in, an end time beyond the period is carried into the next one (`13:45 (2/4)`). Without it, a countdown that runs out shows only the next period. The time is also written to the event log.
 - **Fouls** (optional per sport): counted per player with a limit, e.g. water polo or basketball. Per sport you can choose whether scoring and fouls are tracked at all, which one is primary (the mode the Game tab starts in and returns to), and whether the app stays in the selected mode after an entry ("Keep mode").
+- **Player tags per sport**: each sport has its own tags (goalkeeper, captain, libero, ...). Each team is assigned to a sport.
 - **Generic by design**: sports, number and names of periods (halves, quarters, sets, innings, ...), scoring name, goal types, penalty cards and player tags are all configurable. The presets live in `defaults.json`.
 - **Roster import**: paste a table copied from Word, a PDF or a web page.
 - **Team list order**: teams are listed alphabetically in the Teams tab.
@@ -41,7 +42,7 @@ Copy a roster table and paste it under *Teams > Import roster*. The parser reads
 | Token | Meaning |
 | --- | --- |
 | `7` | A number (1 to 3 digits). Applies to the next name. |
-| `G`, `C`, ... | Any tag code you defined in *Settings*. Applies to the next name. Written behind a name (`Anna Spieker TW`) it applies to that name. |
+| `G`, `C`, ... | Any tag code of the team's sport (see *Settings*). Applies to the next name. Written behind a name (`Anna Spieker TW`) it applies to that name. |
 | `Trainer:`, `Coach:`, `Staff:` | Everything after it is read as coaches or staff. |
 | anything else | A player name. |
 
@@ -49,13 +50,14 @@ Players without a number are imported without one. The import warns about duplic
 
 ## Settings
 
-- **Tags**: short codes with a label and colour, e.g. `G` goalkeeper, `C` captain. Tags marked *Priority* are listed first in lineups.
+- **Player tags** (per sport): short codes with a label and colour, e.g. `G` goalkeeper, `C` captain. Tags marked *Priority* are listed first in lineups. Tag changes also apply to existing teams and games of that sport.
+- **Intro order** (per sport): order of officials, away and home team after Pre-game (default: officials, away, home) and whether coaches come before or after the players (default: after).
 - **Sports**: name, number of periods, period name, overtime label, scoring (on/off, name), foul tracking (on/off, limit), primary record type, *Keep mode*, special goal types, penalty cards and whether the Breaks checklist is reset for every period, game clock default and period length. Both can be changed per game in the Penalty row. Defaults are provided for indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball. A game keeps the settings it was created with.
 - **Penalty cards** (per sport): name, colour, suspension durations in seconds (comma separated for several options, e.g. `300, 600` for a yellow card; empty = no suspension) and *out at* (`0` = never, `1` = red card, `2` = out with the second card of that type).
 
 ## Presets (`defaults.json`)
 
-Default tags, sports (including cards and goal types), the default schedule and the sample teams are read from `defaults.json` at startup, so you can adapt them without touching the code. The file is cached by the service worker like the app itself.
+Sports (including player tags, intro order, cards and goal types), the default schedule and the sample teams are read from `defaults.json` at startup, so you can adapt them without touching the code. The file is cached by the service worker like the app itself.
 
 Presets only apply to new data. Existing installs keep their stored sports; *Data > Reset default sports* overwrites the shipped sports with the current presets (own sports are kept, existing games are not changed). If the file cannot be loaded (for example when opening `index.html` directly via `file://`), the app falls back to one minimal generic sport and shows a notice.
 
@@ -105,7 +107,7 @@ Everything is stored in the browser's local storage on the device. Nothing is ev
 | File | Purpose |
 | --- | --- |
 | `index.html` | The whole app (markup, styles, code) |
-| `defaults.json` | Presets: tags, sports, default schedule, sample teams |
+| `defaults.json` | Presets: sports with tags, default schedule, sample teams |
 | `sw.js` | Service worker, cache-first, makes the app work offline |
 | `manifest.json` | Web app manifest for installing the app |
 | `icon-192.png`, `icon-512.png` | App icons (the 192 px icon is also shown in the top left corner of the app) |

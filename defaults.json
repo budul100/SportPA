@@ -1,25 +1,5 @@
 {
  "defaultSport": "field-hockey",
- "tags": [
-  {
-   "code": "G",
-   "label": "Goalkeeper",
-   "c": 0,
-   "top": true
-  },
-  {
-   "code": "B",
-   "label": "Backup Goalkeeper",
-   "c": 1,
-   "top": true
-  },
-  {
-   "code": "C",
-   "label": "Captain",
-   "c": 2,
-   "top": false
-  }
- ],
  "plan": {
   "pre": [
    "Last meeting",
@@ -54,6 +34,13 @@
    "goalTypes": [
     "Penalty corner",
     "Penalty stroke"
+   ],
+   "introOrder": ["ref", "away", "home"],
+   "coachFirst": false,
+   "tags": [
+    {"code": "G", "label": "Goalkeeper", "c": 0, "top": true},
+    {"code": "B", "label": "Backup Goalkeeper", "c": 1, "top": true},
+    {"code": "C", "label": "Captain", "c": 2, "top": false}
    ],
    "cards": [
     {
@@ -108,6 +95,13 @@
     "Penalty corner",
     "Penalty stroke"
    ],
+   "introOrder": ["ref", "away", "home"],
+   "coachFirst": false,
+   "tags": [
+    {"code": "G", "label": "Goalkeeper", "c": 0, "top": true},
+    {"code": "B", "label": "Backup Goalkeeper", "c": 1, "top": true},
+    {"code": "C", "label": "Captain", "c": 2, "top": false}
+   ],
    "cards": [
     {
      "id": "green",
@@ -160,6 +154,13 @@
    "goalTypes": [
     "Penalty (5 m)"
    ],
+   "introOrder": ["ref", "away", "home"],
+   "coachFirst": false,
+   "tags": [
+    {"code": "G", "label": "Goalkeeper", "c": 0, "top": true},
+    {"code": "B", "label": "Backup Goalkeeper", "c": 1, "top": true},
+    {"code": "C", "label": "Captain", "c": 2, "top": false}
+   ],
    "cards": [
     {
      "id": "excl",
@@ -198,6 +199,12 @@
     "Ace",
     "Block"
    ],
+   "introOrder": ["ref", "away", "home"],
+   "coachFirst": false,
+   "tags": [
+    {"code": "C", "label": "Captain", "c": 2, "top": false},
+    {"code": "L", "label": "Libero", "c": 1, "top": false}
+   ],
    "cards": []
   },
   {
@@ -214,6 +221,11 @@
    "keep": false,
    "brkReset": false,
    "goalTypes": [],
+   "introOrder": ["ref", "away", "home"],
+   "coachFirst": false,
+   "tags": [
+    {"code": "C", "label": "Captain", "c": 2, "top": false}
+   ],
    "cards": []
   },
   {
@@ -234,6 +246,14 @@
     "Shorthanded",
     "Penalty shot",
     "Empty net"
+   ],
+   "introOrder": ["ref", "away", "home"],
+   "coachFirst": false,
+   "tags": [
+    {"code": "G", "label": "Goalkeeper", "c": 0, "top": true},
+    {"code": "B", "label": "Backup Goalkeeper", "c": 1, "top": true},
+    {"code": "C", "label": "Captain", "c": 2, "top": false},
+    {"code": "A", "label": "Alternate Captain", "c": 4, "top": false}
    ],
    "cards": [
     {
@@ -280,6 +300,12 @@
    "goalTypes": [
     "7 m"
    ],
+   "introOrder": ["ref", "away", "home"],
+   "coachFirst": false,
+   "tags": [
+    {"code": "G", "label": "Goalkeeper", "c": 0, "top": true},
+    {"code": "C", "label": "Captain", "c": 2, "top": false}
+   ],
    "cards": [
     {
      "id": "yellow",
@@ -322,12 +348,18 @@
    "goalTypes": [
     "Home run"
    ],
+   "introOrder": ["ref", "away", "home"],
+   "coachFirst": false,
+   "tags": [
+    {"code": "C", "label": "Captain", "c": 2, "top": false}
+   ],
    "cards": []
   }
  ],
  "sampleTeams": [
   {
    "name": "Sample Red",
+   "sport": "field-hockey",
    "staff": "Coach Example",
    "players": [
     {
@@ -404,6 +436,7 @@
   },
   {
    "name": "Sample Blue",
+   "sport": "field-hockey",
    "staff": "Coach Example",
    "players": [
     {
