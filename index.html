@@ -879,7 +879,7 @@ const acts = {
   tsel(el) { S.ui.team = el.dataset.id; impMsg = ''; save(); render(); },
   tdel(el) { if (!arm(el)) return; S.teams = S.teams.filter(t => t.id !== S.ui.team); S.ui.team = null; save(); render(); },
   tpadd() { team().players.push({id: uid(), name: '', n: '', f: [], ph: ''}); save(); render(); },
-  tpdel(el) { const t = team(); t.players = t.players.filter(p => p.id !== el.dataset.id); save(); render(); },
+  tpdel(el) { if (!arm(el)) return; const t = team(); t.players = t.players.filter(p => p.id !== el.dataset.id); save(); render(); },
   tpflag(el) { const t = team(), p = t.players.find(x => x.id === el.dataset.id); p.f = toggleF(p.f, el.dataset.f, teamTags(t)); save(); render(); },
   timp(el) {
     const m = el.dataset.m;
@@ -925,7 +925,7 @@ const acts = {
   'sp-prim'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.primary = el.dataset.v; save(); render(); },
   'card-add'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.cards.push({id: uid(), name: '', c: s.cards.length % CARD_COLORS.length, durs: [], outAt: 0}); save(); render(); },
   'card-col'(el) { const c = S.sports.find(x => x.id === el.dataset.id).cards.find(x => x.id === el.dataset.cid); c.c = (c.c + 1) % CARD_COLORS.length; save(); render(); },
-  'card-del'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.cards = s.cards.filter(x => x.id !== el.dataset.cid); save(); render(); },
+  'card-del'(el) { if (!arm(el)) return; const s = S.sports.find(x => x.id === el.dataset.id); s.cards = s.cards.filter(x => x.id !== el.dataset.cid); save(); render(); },
   'defs-reset'(el) {
     if (!arm(el)) return;
     const ids = new Set(DEF.sports.map(x => x.id)), mine = S.sports.filter(x => !ids.has(x.id));
@@ -947,7 +947,7 @@ const acts = {
   gdel(el) { if (!arm(el)) return; S.games = S.games.filter(g => g.id !== el.dataset.id); if (S.cur === el.dataset.id) S.cur = null; save(); render(); },
   /* plan */
   'p-add'(el) { cur().plan[el.dataset.ph].push({id: uid(), t: '', d: ''}); save(); render(); },
-  'p-del'(el) { const g = cur(); g.plan[el.dataset.ph] = g.plan[el.dataset.ph].filter(i => i.id !== el.dataset.id); save(); render(); },
+  'p-del'(el) { if (!arm(el)) return; const g = cur(); g.plan[el.dataset.ph] = g.plan[el.dataset.ph].filter(i => i.id !== el.dataset.id); save(); render(); },
   'p-up'(el) { const a = cur().plan[el.dataset.ph], i = a.findIndex(x => x.id === el.dataset.id); if (i > 0) { [a[i - 1], a[i]] = [a[i], a[i - 1]]; save(); render(); } },
   'p-down'(el) { const a = cur().plan[el.dataset.ph], i = a.findIndex(x => x.id === el.dataset.id); if (i < a.length - 1) { [a[i + 1], a[i]] = [a[i], a[i + 1]]; save(); render(); } },
   'p-tpl'() { const g = cur(); S.templates[g.sport] = clone(g.plan); save(); toast('Saved as template for ' + spOf(g).name); },
@@ -960,7 +960,7 @@ const acts = {
   'ci-all'(el) { const v = el.dataset.v === '1'; cur().roster[el.dataset.side].forEach(e => { e.on = v; }); save(); render(); },
   'ci-on'(el) { const e = findE(cur(), el.dataset.side, el.dataset.id); e.on = !e.on; save(); render(); },
   'ci-flag'(el) { const g = cur(), e = findE(g, el.dataset.side, el.dataset.id); e.f = toggleF(e.f, el.dataset.f, gameTags(g)); save(); render(); },
-  'ci-del'(el) { const g = cur(); g.roster[el.dataset.side] = g.roster[el.dataset.side].filter(e => e.id !== el.dataset.id); save(); render(); },
+  'ci-del'(el) { if (!arm(el)) return; const g = cur(); g.roster[el.dataset.side] = g.roster[el.dataset.side].filter(e => e.id !== el.dataset.id); save(); render(); },
   'ci-add'(el) { cur().roster[el.dataset.side].push({id: uid(), tp: null, name: '', n: '', f: [], ph: '', on: true}); save(); render(); },
   'ci-sort'(el) { const g = cur(); g.roster[el.dataset.side] = ordered(g.roster[el.dataset.side], gameTags(g)); save(); render(); },
   'ci-save'(el) {
@@ -1061,7 +1061,7 @@ const acts = {
   },
   undo() { const g = cur(); const e = g.ev.pop(); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); if (!g.tm.length) g.clk = false; $('#toast').className = ''; save(); render(); },
   evdel(el) { if (!arm(el, 'Sure?')) return; const g = cur(); const e = g.ev.find(x => x.id === el.dataset.id); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); g.ev = g.ev.filter(x => x.id !== el.dataset.id); if (!g.tm.length) g.clk = false; save(); render(); },
-  tmx(el) { const g = cur(); g.tm = g.tm.filter(t => t.id !== el.dataset.id); if (!g.tm.some(t => t.st === 'run')) g.clk = false; save(); render(); },
+  tmx(el) { const g = cur(), t0 = g.tm.find(t => t.id === el.dataset.id); if (t0 && t0.st !== 'done' && !arm(el)) return; g.tm = g.tm.filter(t => t.id !== el.dataset.id); if (!g.tm.some(t => t.st === 'run')) g.clk = false; save(); render(); },
   /* data */
   exp() { const b = new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'sportpa-backup-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); },
   async expcopy() { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Copied'); } catch (e) { toast('Copy not possible'); } },
