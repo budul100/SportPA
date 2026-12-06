@@ -8,6 +8,8 @@ An offline-first web app for public address (PA) announcers at amateur sports ev
 
 It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, no backend, no account). All data stays on your device.
 
+**Try it or install it: <https://budul100.github.io/SportPA/>** (open the link once while online, then add it to your home screen, see *Installing on a tablet or phone*).
+
 ## Features
 
 - **Schedule**: your announcement script per game (sponsors, standings, notices), split into pre-game, breaks and post-game. Every item can carry a detail text. Pre-game items are checked off in the Intro tab, breaks and post-game in the Game tab. The Breaks checklist can be reset for every period or carried over (set per sport, see *Settings*). Save a schedule as a template per sport.
@@ -64,7 +66,7 @@ Presets only apply to new data. Existing installs keep their stored sports; *Dat
 
 ## Deployment
 
-SportPA is a static site. Any static host works, as long as it serves the files over HTTPS (required for the offline cache). GitHub Pages is the simplest option.
+If you just want to use SportPA, open the link above, there is nothing to deploy. To host your own copy, SportPA is a static site. Any static host works, as long as it serves the files over HTTPS (required for the offline cache). GitHub Pages is the simplest option.
 
 ### GitHub Pages
 
@@ -80,7 +82,7 @@ gh api -X POST repos/<your-user>/SportPA/pages -f "source[branch]=main" -f "sour
 
 Without the GitHub CLI: create the repository on github.com, push with `git remote add origin ...` and `git push -u origin main`, then enable *Settings > Pages > Deploy from a branch > main / (root)*.
 
-The site is then available at `https://<your-user>.github.io/SportPA/`. All paths are relative, so a sub-path works without changes.
+The site is then available at `https://<your-user>.github.io/SportPA/` (the original lives at `https://budul100.github.io/SportPA/`). All paths are relative, so a sub-path works without changes.
 
 ### Installing on a tablet or phone
 
