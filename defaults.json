@@ -140,6 +140,9 @@
   },
   {
    "id": "water-polo",
+   "timeouts": true,
+   "toLimit": 2,
+   "toPer": false,
    "name": "Water Polo",
    "periods": 4,
    "label": "Quarter",
@@ -184,6 +187,9 @@
   },
   {
    "id": "volleyball",
+   "timeouts": true,
+   "toLimit": 2,
+   "toPer": true,
    "name": "Volleyball",
    "periods": 5,
    "label": "Set",
@@ -209,6 +215,9 @@
   },
   {
    "id": "basketball",
+   "timeouts": true,
+   "toLimit": 0,
+   "toPer": false,
    "name": "Basketball",
    "periods": 4,
    "label": "Quarter",
@@ -230,6 +239,9 @@
   },
   {
    "id": "ice-hockey",
+   "timeouts": true,
+   "toLimit": 1,
+   "toPer": false,
    "name": "Ice Hockey",
    "periods": 3,
    "label": "Period",
@@ -286,6 +298,9 @@
   },
   {
    "id": "handball",
+   "timeouts": true,
+   "toLimit": 3,
+   "toPer": false,
    "name": "Handball",
    "periods": 2,
    "label": "Half",

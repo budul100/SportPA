@@ -109,6 +109,7 @@ nav .brand{align-self:center;margin:0 6px 0 4px;font-size:18px;letter-spacing:.3
 .ver{font-size:11px;color:var(--mute);opacity:.7;align-self:center;margin:0 4px 0 -2px}
 .now{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
 .nextbtn{position:fixed;right:18px;bottom:18px;z-index:30;min-height:72px;min-width:200px;font-size:22px;font-weight:700;background:var(--acc);color:#04121f;border-color:var(--acc);box-shadow:0 6px 20px #0009}
+.nextbtn.left{right:auto;left:18px}
 #flash{position:fixed;inset:0;pointer-events:none;z-index:45;display:none}
 body.alarm-done #flash{display:block;animation:fdone .45s infinite alternate}
 body.alarm-warn #flash{display:block;animation:fwarn .8s infinite alternate}
@@ -176,7 +177,7 @@ const GCLK_TXT = {off: 'Game clock: off', down: 'Clock ↓ counts down', up: 'Cl
 function blank() {
   const sp = DEF.sports.find(x => x.id === DEF.defaultSport) || DEF.sports[0];
   return {teams: [], games: [], sports: clone(DEF.sports).map(normSport), templates: {}, cur: null,
-    ui: {view: 'games', team: null, impSport: sp.id, tsort: 'num', prio: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
+    ui: {view: 'games', team: null, setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
       draft: {sport: sp.id, home: '', away: '', date: today()}}};
 }
 function mkPlan(spId, S) {
@@ -195,6 +196,7 @@ function normSport(s) {
   if (s.otLabel == null) s.otLabel = 'OT';
   if (!GCLK_ORDER.includes(s.gclk)) s.gclk = 'off';
   s.perMin = Math.max(0, parseInt(s.perMin, 10) || 0);
+  s.timeouts = !!s.timeouts; s.toLimit = Math.max(0, parseInt(s.toLimit, 10) || 0); s.toPer = !!s.toPer;
   if (s.scoring == null) s.scoring = true;
   s.fouls = !!s.fouls; s.foulLimit = Math.max(1, parseInt(s.foulLimit, 10) || 3);
   if (s.primary !== 'foul') s.primary = 'score';
@@ -243,6 +245,8 @@ function migrate(S) {
   const d = S.ui.draft; d.sport = sid(d.sport);
   if (!S.sports.find(x => x.id === d.sport)) d.sport = S.sports[0].id;
   if (!S.sports.find(x => x.id === S.ui.impSport)) S.ui.impSport = d.sport;
+  if (!S.sports.find(x => x.id === S.ui.setSport)) S.ui.setSport = S.sports[0].id;
+  S.ui.nextLeft = !!S.ui.nextLeft;
   if (!['pre', 'ref', 'away', 'home'].includes(S.ui.side)) S.ui.side = 'pre';
   if (!['brk', 'post'].includes(S.ui.phase)) S.ui.phase = 'brk';
   if (S.ui.rb == null) S.ui.rb = true;
@@ -559,6 +563,7 @@ function sportCard(s) {
   const id = esc(s.id), inp = k => 'data-inp="sp" data-id="' + id + '" data-k="' + k + '"';
   const tog = (act, on, txt, v) => '<button class="' + (on ? 'on' : '') + '" data-act="' + act + '" data-id="' + id + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + txt + '</button>';
   const base = baseMode(s), lc = s.label.toLowerCase();
+  const sec = (h, body) => '<div class="card"><h3>' + h + '</h3>' + body + '</div>';
   const cards = s.cards.map(c => '<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input style="width:120px" placeholder="Name" value="' + esc(c.name) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="name">' +
     '<button data-act="card-col" data-id="' + id + '" data-cid="' + esc(c.id) + '" style="background:' + cardCol(c) + ';min-width:44px" title="Colour" aria-label="Colour"></button>' +
     '<input class="grow" style="width:auto" placeholder="Seconds, e.g. 300, 600" value="' + esc(c.durs.join(', ')) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="durs">' +
@@ -569,34 +574,42 @@ function sportCard(s) {
     '<button data-act="tag-col" data-id="' + id + '" data-i="' + i + '" style="background:' + COLORS[t.c % COLORS.length] + ';min-width:44px" title="Colour" aria-label="Colour"></button>' +
     '<button class="' + (t.top ? 'on' : '') + '" data-act="tag-top" data-id="' + id + '" data-i="' + i + '">Priority</button>' +
     '<button class="danger" data-act="tag-del" data-id="' + id + '" data-i="' + i + '" title="Delete tag" aria-label="Delete tag">' + ico('x') + '</button></div>').join('');
-  return '<div class="card" style="background:var(--panel2)"><div class="row"><input class="grow" style="width:auto" value="' + esc(s.name) + '" ' + inp('name') + '><button class="danger" data-act="sp-del" data-id="' + id + '" title="Delete sport" aria-label="Delete sport">' + ico('x') + '</button></div>' +
-    '<div class="grid2" style="margin-top:4px"><div>' +
-    '<label>Number of periods</label><input type="number" min="1" value="' + s.periods + '" ' + inp('periods') + '>' +
-    '<label>Period name (Half, Quarter, Set, Inning ...)</label><input value="' + esc(s.label) + '" ' + inp('label') + '>' +
-    '<label>Overtime label (OT gives OT1, OT2 ...; always available after the last ' + esc(lc) + ')</label><input value="' + esc(s.otLabel) + '" ' + inp('otLabel') + '>' +
-    '<label>Reset the Breaks checklist for every ' + esc(lc) + ' (otherwise checks stay until you reset them)</label>' + tog('sp-brk', s.brkReset !== false, s.brkReset !== false ? 'Reset per ' + esc(lc) + ': on' : 'Reset per ' + esc(lc) + ': off') +
-    '<label>Game clock (optional): record the scoreboard time with a penalty and show when it ends. Direction can be changed per game.</label><div class="row">' + tog('sp-gclk', s.gclk !== 'off', GCLK_TXT[s.gclk]) +
-    '<input type="number" min="0" style="width:80px" value="' + s.perMin + '" ' + inp('perMin') + '><span class="mute small">min per ' + esc(lc) + ' (0 = unknown)</span></div>' +
-    '</div><div>' +
-    '<label>Scoring (Goal, Point, Run ...)</label><div class="row">' + tog('sp-scoring', s.scoring, s.scoring ? 'Tracked' : 'Off') + '<input class="grow" style="width:auto" value="' + esc(s.score) + '" ' + inp('score') + '></div>' +
-    '<label>Fouls per player</label><div class="row">' + tog('sp-fouls', s.fouls, s.fouls ? 'Tracked' : 'Off') +
-    '<input type="number" min="1" style="width:90px" value="' + s.foulLimit + '" ' + inp('foulLimit') + '><span class="mute small">fouls until out</span></div>' +
-    '<label>Primary record type (the Game tab starts in it and returns to it after each entry)</label><div class="row">' +
-    '<button class="' + (base === 'goal' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="score"' + (s.scoring ? '' : ' disabled') + '>' + esc(s.score) + '</button>' +
-    '<button class="' + (base === 'foul' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="foul"' + (s.fouls ? '' : ' disabled') + '>Foul</button></div>' +
-    '<label>Stay in the selected mode after each entry (otherwise it switches back to the primary record type)</label>' + tog('sp-keep', s.keep, s.keep ? 'Keep mode: on' : 'Keep mode: off') +
-    '</div></div>' +
-    '<label>Special ' + esc(s.score.toLowerCase()) + ' types, comma separated (e.g. Penalty corner, Home run; empty = regular only)</label><input value="' + esc(s.goalTypes.join(', ')) + '" ' + inp('goalTypes') + '>' +
-    '<label>Intro order (after Pre-game) and position of the coaches within a team. Both can be changed per game in the Intro tab.</label><div class="row">' +
-    '<select style="width:auto" data-inp="sporder" data-id="' + id + '">' + orderOpts(s.introOrder) + '</select>' + tog('sp-coach', s.coachFirst, s.coachFirst ? 'Coaches: before players' : 'Coaches: after players') + '</div>' +
-    '<label>Player tags: short codes shown next to a player, also recognised by the roster import. Priority tags are listed first in lineups.</label>' + tags +
-    '<div style="margin-bottom:8px"><button data-act="tag-add" data-id="' + id + '">+ Tag</button></div>' +
-    '<label>Penalty cards: name, colour, suspension in seconds (comma separated for several options, empty = no suspension), out at (0 = never, 1 = red card, 2 = second card ...)</label>' + cards +
-    '<button data-act="card-add" data-id="' + id + '">+ Card</button></div>';
+  return '<div class="card"><div class="row"><input class="grow" style="width:auto;font-size:18px;font-weight:700" value="' + esc(s.name) + '" ' + inp('name') + '><button class="danger" data-act="sp-del" data-id="' + id + '" title="Delete sport" aria-label="Delete sport">' + ico('x') + '</button></div></div>' +
+    sec('Periods',
+      '<label style="margin-top:0">Number of periods</label><input type="number" min="1" value="' + s.periods + '" ' + inp('periods') + '>' +
+      '<label>Period name (Half, Quarter, Set, Inning ...)</label><input value="' + esc(s.label) + '" ' + inp('label') + '>' +
+      '<label>Overtime label (OT gives OT1, OT2 ...; always available after the last ' + esc(lc) + ')</label><input value="' + esc(s.otLabel) + '" ' + inp('otLabel') + '>' +
+      '<label>Reset the Breaks checklist for every ' + esc(lc) + ' (otherwise checks stay until you reset them)</label>' + tog('sp-brk', s.brkReset !== false, s.brkReset !== false ? 'Reset per ' + esc(lc) + ': on' : 'Reset per ' + esc(lc) + ': off')) +
+    sec('Recording',
+      '<label style="margin-top:0">Scoring (Goal, Point, Run ...)</label><div class="row">' + tog('sp-scoring', s.scoring, s.scoring ? 'Tracked' : 'Off') + '<input class="grow" style="width:auto" value="' + esc(s.score) + '" ' + inp('score') + '></div>' +
+      '<label>Special ' + esc(s.score.toLowerCase()) + ' types, comma separated (e.g. Penalty corner, Home run; empty = regular only)</label><input value="' + esc(s.goalTypes.join(', ')) + '" ' + inp('goalTypes') + '>' +
+      '<label>Fouls per player</label><div class="row">' + tog('sp-fouls', s.fouls, s.fouls ? 'Tracked' : 'Off') +
+      '<input type="number" min="1" style="width:90px" value="' + s.foulLimit + '" ' + inp('foulLimit') + '><span class="mute small">fouls until out</span></div>' +
+      '<label>Timeouts per team (shown in the score bar of the Game tab)</label><div class="row">' + tog('sp-to', s.timeouts, s.timeouts ? 'Tracked' : 'Off') +
+      '<input type="number" min="0" style="width:90px" value="' + s.toLimit + '" ' + inp('toLimit') + '><span class="mute small">allowed (0 = no limit)</span>' +
+      tog('sp-toper', s.toPer, s.toPer ? 'Counted per ' + esc(lc) : 'Counted per game') + '</div>' +
+      '<label>Primary record type (the Game tab starts in it and returns to it after each entry)</label><div class="row">' +
+      '<button class="' + (base === 'goal' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="score"' + (s.scoring ? '' : ' disabled') + '>' + esc(s.score) + '</button>' +
+      '<button class="' + (base === 'foul' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="foul"' + (s.fouls ? '' : ' disabled') + '>Foul</button></div>' +
+      '<label>Stay in the selected mode after each entry (otherwise it switches back to the primary record type)</label>' + tog('sp-keep', s.keep, s.keep ? 'Keep mode: on' : 'Keep mode: off')) +
+    sec('Penalty cards',
+      '<div class="mute small" style="margin-bottom:8px">Name, colour, suspension in seconds (comma separated for several options, empty = no suspension), out at (0 = never, 1 = red card, 2 = second card ...)</div>' + cards +
+      '<button data-act="card-add" data-id="' + id + '">+ Card</button>') +
+    sec('Game clock',
+      '<div class="mute small" style="margin-bottom:8px">Optional: record the scoreboard time with a penalty and show when it ends. Direction can be changed per game.</div><div class="row">' + tog('sp-gclk', s.gclk !== 'off', GCLK_TXT[s.gclk]) +
+      '<input type="number" min="0" style="width:80px" value="' + s.perMin + '" ' + inp('perMin') + '><span class="mute small">min per ' + esc(lc) + ' (0 = unknown)</span></div>') +
+    sec('Intro',
+      '<div class="mute small" style="margin-bottom:8px">Order after Pre-game and position of the coaches within a team. Both can be changed per game in the Intro tab.</div><div class="row">' +
+      '<select style="width:auto" data-inp="sporder" data-id="' + id + '">' + orderOpts(s.introOrder) + '</select>' + tog('sp-coach', s.coachFirst, s.coachFirst ? 'Coaches: before players' : 'Coaches: after players') + '</div>') +
+    sec('Player tags',
+      '<div class="mute small" style="margin-bottom:8px">Short codes shown next to a player, also recognised by the roster import. Priority tags are listed first in lineups.</div>' + tags +
+      '<button data-act="tag-add" data-id="' + id + '">+ Tag</button>');
 }
 function viewSettings() {
-  return '<h2>Settings</h2><div class="mute small" style="margin-bottom:10px">Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.</div>' +
-    '<div class="sports">' + S.sports.map(sportCard).join('') + '</div><button data-act="sp-add">+ Sport</button>';
+  const cur = sportById(S.ui.setSport);
+  const list = S.sports.map(x => '<button class="team ' + (x.id === cur.id ? 'on' : '') + '" data-act="setsel" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('');
+  return '<h2>Settings</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + list + '<button class="team" data-act="sp-add">+ Sport</button></div><div>' +
+    '<div class="mute small" style="margin-bottom:10px">Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.</div>' + sportCard(cur) + '</div></div>';
 }
 
 function ciSide(g, side) {
@@ -646,6 +659,7 @@ function viewIntro() {
   const tabs = '<div class="row" style="margin-bottom:10px">' + tab('pre', 'Pre-game') + sp.introOrder.map(k => tab(k, tabName[k])).join('') + '<span class="grow"></span>' +
     (side !== 'ref' && side !== 'pre' ? '<button class="' + (sp.coachFirst ? 'on' : '') + '" data-act="coachfirst">Coaches first</button>' : '') +
     (side === 'pre' || side === 'ref' ? '' : '<button class="' + (S.ui.prio ? 'on' : '') + '" data-act="prio">Priority tags first</button>') +
+    '<button data-act="nextside" title="Position of the Announce next button" aria-label="Position of the Announce next button">Button: ' + (S.ui.nextLeft ? 'left' : 'right') + '</button>' +
     '<select style="width:auto" data-inp="gorder" title="Intro order" aria-label="Intro order">' + orderOpts(sp.introOrder) + '</select>' +
     '<button data-act="annreset" title="Reset checks" aria-label="Reset checks">' + ico('reset') + '</button></div>';
   if (side === 'pre') {
@@ -669,6 +683,7 @@ function viewIntro() {
 function score(g, side) { return g.ev.filter(e => e.t === 'goal' && e.s === side).length; }
 const cnt = (g, id, t) => g.ev.filter(e => e.t === t && e.e === id).length;
 function who(g, ev) {
+  if (ev.t === 'to') return g[ev.s].name;
   if (ev.e === '?') return 'Unknown';
   const e = g.roster[ev.s].find(x => x.id === ev.e);
   return e ? ((e.n ? '#' + e.n + ' ' : '') + e.name) : '?';
@@ -707,10 +722,15 @@ function pcard(g, side, e, sp) {
     (legacy ? '<span class="pill p-p">Pen ' + legacy + '</span>' : '') + (why && !foulOut ? '<span class="pill p-p">OUT</span>' : '') + '</span></span></button>';
 }
 /* Per event: running score after a goal, running foul count of the player, running card count of the player */
-function evInfo(g) {
-  let h = 0, a = 0; const fc = {}, pc = {}, m = {};
+function toCount(g, sp, side, upTo) {
+  const L = upTo ? g.ev.slice(0, g.ev.indexOf(upTo) + 1) : g.ev;
+  return L.filter(e => e.t === 'to' && e.s === side && (!sp.toPer || e.p === (upTo ? upTo.p : g.per))).length;
+}
+function evInfo(g, sp) {
+  let h = 0, a = 0; const fc = {}, pc = {}, gc = {}, tc = {}, m = {}, L = (sp.score || 'G').charAt(0).toUpperCase();
   g.ev.forEach(e => {
-    if (e.t === 'goal') { if (e.s === 'home') h++; else a++; m[e.id] = h + ':' + a; }
+    if (e.t === 'goal') { if (e.s === 'home') h++; else a++; const k = e.s + '|' + e.e; gc[k] = (gc[k] || 0) + 1; m[e.id] = h + ':' + a + ' | ' + gc[k] + L; }
+    else if (e.t === 'to') { const k = e.s + (sp.toPer ? '|' + e.p : ''); tc[k] = (tc[k] || 0) + 1; m[e.id] = tc[k]; }
     else if (e.t === 'foul') { fc[e.e] = (fc[e.e] || 0) + 1; m[e.id] = fc[e.e]; }
     else if (e.t === 'pen') { const k = e.e + '|' + (e.c || ''); pc[k] = (pc[k] || 0) + 1; m[e.id] = pc[k]; }
   });
@@ -719,6 +739,7 @@ function evInfo(g) {
 /* Event text: what happened plus the detail in brackets (score, foul number, card) */
 function evText(sp, e, n) {
   if (e.t === 'goal') return esc(sp.score) + (e.k ? ' · ' + esc(e.k) : '') + ' (' + n + ')';
+  if (e.t === 'to') return 'Timeout (' + n + (sp.toLimit ? '/' + sp.toLimit : '') + ')';
   if (e.t === 'foul') return 'Foul (' + n + '/' + sp.foulLimit + (n >= sp.foulLimit ? ' OUT' : '') + ')';
   const c = cardOf(sp, e.c), bits = [];
   if (c || e.cn) bits.push(esc(c ? c.name : e.cn));
@@ -759,7 +780,7 @@ function viewPlay() {
   const col = side => '<div class="col ' + side + '"><h3><span>' + (side === 'home' ? 'Home' : 'Away') + ': ' + esc(g[side].name) + '</span><span>' + (sp.scoring ? score(g, side) : '') + '</span></h3><div class="pcards">' +
     ordered(g.roster[side].filter(e => e.on), gameTags(g)).map(e => pcard(g, side, e, sp)).join('') +
     '<button class="pc ' + side + ' unk" data-act="tap" data-side="' + side + '" data-id="?"><span class="n">?</span><span class="nm">Unknown<span class="bd">' + (unk(side) ? '<span class="pill p-g">' + esc(sp.score) + ' ' + unk(side) + '</span>' : '') + '</span></span></button></div></div>';
-  const nfo = evInfo(g);
+  const nfo = evInfo(g, sp);
   const ev = g.ev.slice(-8).reverse().map((e, i) => '<div class="ev' + (i === 0 ? ' evlast' : '') + '"><span>' + hms(e.ts) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + (e.s === 'home' ? 'H' : 'A') + ' ' + esc(who(g, e)) + ' · ' + evText(sp, e, nfo[e.id]) + '</span><button data-act="evdel" data-id="' + e.id + '">×</button></div>').join('') || '<div class="mute small">No events yet</div>';
   const scorers = side => {
     const m = {}; g.ev.filter(e => e.t === 'goal' && e.s === side).forEach(e => { const o = m[e.e] || (m[e.e] = {n: 0, k: {}}); o.n++; if (e.k) o.k[e.k] = (o.k[e.k] || 0) + 1; });
@@ -781,8 +802,13 @@ function viewPlay() {
       '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" style="margin-left:auto" data-act="gclk">' + GCLK_TXT[sp.gclk] + '</button></div>' + clockRow(sp);
   }
   const modes = modesOf(sp);
-  const scoreBar = '<div class="sc"><div class="sh" style="text-align:right"><div class="tn" style="color:var(--home)">' + esc(g.home.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('home')) + '</div>' : '') + '</div>' +
-    '<div class="sn">' + (sp.scoring ? score(g, 'home') + ' : ' + score(g, 'away') : 'vs') + '</div><div class="sh"><div class="tn" style="color:var(--away)">' + esc(g.away.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('away')) + '</div>' : '') + '</div></div>';
+  const tot = side => {
+    const f = g.ev.filter(e => e.t === 'foul' && e.s === side).length, n = toCount(g, sp, side), lim = sp.toLimit;
+    return '<div class="scl row" style="gap:8px;margin-top:6px;' + (side === 'home' ? 'justify-content:flex-end' : '') + '">' + (sp.fouls ? '<b>Fouls ' + f + '</b>' : '') +
+      (sp.timeouts ? '<button data-act="to" data-side="' + side + '" style="min-height:40px;' + (lim && n >= lim ? 'border-color:var(--warn);color:var(--warn)' : '') + '">Timeout ' + n + (lim ? '/' + lim : '') + '</button>' : '') + '</div>';
+  };
+  const scoreBar = '<div class="sc"><div class="sh" style="text-align:right"><div class="tn" style="color:var(--home)">' + esc(g.home.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('home')) + '</div>' : '') + tot('home') + '</div>' +
+    '<div class="sn">' + (sp.scoring ? score(g, 'home') + ' : ' + score(g, 'away') : 'vs') + '</div><div class="sh"><div class="tn" style="color:var(--away)">' + esc(g.away.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('away')) + '</div>' : '') + tot('away') + '</div></div>';
   return '<div class="card top"><div class="row"><button data-act="per" data-d="-1">−</button><b style="font-size:20px">' + esc(perTxt(sp, g.per)) + '</b><button data-act="per" data-d="1">+</button>' +
     '<span style="width:1px;height:32px;background:var(--line);margin:0 4px"></span>' +
     (modes.includes('goal') ? mb('goal', esc(sp.score)) : '') + (modes.includes('foul') ? mb('foul', 'Foul') : '') + (modes.includes('pen') ? mb('pen', 'Penalty') : '') + '</div>' +
@@ -811,7 +837,7 @@ function viewData() {
 }
 let dataMsg = '';
 
-const VIEWS = {games: viewGames, teams: viewTeams, settings: viewSettings, plan: viewPlan, checkin: viewCheckin, intro: () => viewIntro() + '<div style="height:110px"></div><button class="nextbtn" data-act="ann-next">Announce next ▶</button>', play: viewPlay, data: viewData};
+const VIEWS = {games: viewGames, teams: viewTeams, settings: viewSettings, plan: viewPlan, checkin: viewCheckin, intro: () => viewIntro() + '<div style="height:110px"></div><button class="nextbtn' + (S.ui.nextLeft ? ' left' : '') + '" data-act="ann-next">Announce next ▶</button>', play: viewPlay, data: viewData};
 
 /* ---------- render ---------- */
 /* Grows a textarea with its content (no inner scrollbar); the page scroll position is kept */
@@ -879,12 +905,16 @@ const acts = {
   'tag-col'(el) { const t = sportById(el.dataset.id).tags[+el.dataset.i]; t.c = (t.c + 1) % COLORS.length; save(); render(); },
   'tag-top'(el) { const t = sportById(el.dataset.id).tags[+el.dataset.i]; t.top = !t.top; save(); render(); },
   'sp-coach'(el) { const x = sportById(el.dataset.id); x.coachFirst = !x.coachFirst; save(); render(); },
-  'sp-add'() { S.sports.push(normSport({id: 'sp-' + uid(), name: 'New sport', periods: 2, label: 'Half', score: 'Goal'})); save(); render(); },
+  'sp-add'() { const n = normSport({id: 'sp-' + uid(), name: 'New sport', periods: 2, label: 'Half', score: 'Goal'}); S.sports.push(n); S.ui.setSport = n.id; save(); render(); },
+  setsel(el) { S.ui.setSport = el.dataset.id; save(); render(); },
+  'sp-to'(el) { const x = sportById(el.dataset.id); x.timeouts = !x.timeouts; save(); render(); },
+  'sp-toper'(el) { const x = sportById(el.dataset.id); x.toPer = !x.toPer; save(); render(); },
   'sp-del'(el) { if (!arm(el)) return; if (S.sports.length < 2) { toast('Keep at least one sport'); return; } const gone = sportById(el.dataset.id);
     S.games.filter(g => g.sport === gone.id).forEach(g => { g.sp.tags = clone(gone.tags); });
     S.sports = S.sports.filter(s => s !== gone);
     S.teams.filter(t => t.sport === gone.id).forEach(t => { t.sport = S.sports[0].id; });
     if (S.ui.impSport === gone.id) S.ui.impSport = S.sports[0].id;
+    S.ui.setSport = S.sports[0].id;
     if (S.ui.draft.sport === gone.id) S.ui.draft.sport = S.sports[0].id;
     save(); render(); },
   'sp-brk'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.brkReset = x.brkReset === false; save(); render(); },
@@ -960,6 +990,7 @@ const acts = {
     const nx = document.querySelector('.intro:not(.done)');
     if (nx) window.scrollTo({top: Math.max(0, nx.getBoundingClientRect().top + window.scrollY - 150), behavior: 'smooth'});
   },
+  nextside() { S.ui.nextLeft = !S.ui.nextLeft; save(); render(); },
   coachfirst() { const sp = spOf(cur()); sp.coachFirst = !sp.coachFirst; save(); render(); },
   evtoggle() { S.ui.evp = !S.ui.evp; save(); render(); },
   /* game */
@@ -973,6 +1004,13 @@ const acts = {
     const g = cur(), t = g.tm.find(x => x.id === el.dataset.id); if (!t) return;
     if (!g.clk) { g.clk = true; startWaiting(g); } else startWaiting(g, t.id);
     lastTick = performance.now(); save(); render();
+  },
+  to(el) {
+    const g = cur(), sp = spOf(g), side = el.dataset.side;
+    g.ev.push({id: uid(), ts: Date.now(), p: g.per, s: side, e: '', t: 'to'});
+    const n = toCount(g, sp, side);
+    toast('Timeout ' + (side === 'home' ? 'Home' : 'Away') + ': ' + g[side].name + ' (' + n + (sp.toLimit ? '/' + sp.toLimit : '') + ')' + (sp.toLimit && n > sp.toLimit ? ' over the limit' : ''), true);
+    save(); render();
   },
   gclk() { const sp = spOf(cur()); sp.gclk = GCLK_ORDER[(GCLK_ORDER.indexOf(sp.gclk) + 1) % GCLK_ORDER.length]; S.ui.gc = ''; save(); render(); },
   kp(el) {
@@ -1022,7 +1060,7 @@ const acts = {
     save(); render();
   },
   undo() { const g = cur(); const e = g.ev.pop(); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); if (!g.tm.length) g.clk = false; $('#toast').className = ''; save(); render(); },
-  evdel(el) { const g = cur(); const e = g.ev.find(x => x.id === el.dataset.id); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); g.ev = g.ev.filter(x => x.id !== el.dataset.id); if (!g.tm.length) g.clk = false; save(); render(); },
+  evdel(el) { if (!arm(el, 'Sure?')) return; const g = cur(); const e = g.ev.find(x => x.id === el.dataset.id); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); g.ev = g.ev.filter(x => x.id !== el.dataset.id); if (!g.tm.length) g.clk = false; save(); render(); },
   tmx(el) { const g = cur(); g.tm = g.tm.filter(t => t.id !== el.dataset.id); if (!g.tm.some(t => t.st === 'run')) g.clk = false; save(); render(); },
   /* data */
   exp() { const b = new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'sportpa-backup-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); },
@@ -1074,6 +1112,7 @@ const inps = {
   sp(el) {
     const s = S.sports.find(x => x.id === el.dataset.id), k = el.dataset.k, v = el.value;
     if (k === 'periods' || k === 'foulLimit') s[k] = Math.max(1, parseInt(v, 10) || 1);
+    else if (k === 'toLimit') s.toLimit = Math.max(0, parseInt(v, 10) || 0);
     else if (k === 'perMin') s.perMin = Math.max(0, parseInt(v, 10) || 0);
     else if (k === 'goalTypes') s.goalTypes = [...new Set(v.split(',').map(x => x.trim()).filter(Boolean))];
     else s[k] = v;
