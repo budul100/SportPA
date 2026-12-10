@@ -41,6 +41,9 @@ h3{margin:0 0 8px;font-size:16px}
 .badge{display:inline-block;min-width:22px;text-align:center;padding:0 6px;border-radius:6px;font-size:12px;font-weight:700;background:var(--panel2);border:1px solid var(--line)}
 .pill{display:inline-block;padding:0 6px;border-radius:6px;font-size:12px;font-weight:700;margin-right:3px}
 .p-g{background:#1f4a35;color:#9bf0c8}.p-f{background:#4a3f1f;color:#ffd98a}.p-p{background:#4a2326;color:#ffb3b6}
+.grp{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--mute);margin:12px 2px 6px}
+.grp:first-child{margin-top:0}
+.sppill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#1c3350;color:var(--acc);border:1px solid var(--acc);margin-left:8px;vertical-align:middle}
 .team{display:block;width:100%;text-align:left;margin-bottom:6px}
 .pl{display:grid;grid-template-columns:70px auto minmax(110px,1.7fr) minmax(80px,1fr) 44px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 .ci{display:grid;grid-template-columns:44px 60px auto minmax(110px,1.7fr) minmax(80px,1fr) 40px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
@@ -184,7 +187,7 @@ const GCLK_TXT = {off: 'Game clock: off', down: 'Clock ↓ counts down', up: 'Cl
 function blank() {
   const sp = DEF.sports.find(x => x.id === DEF.defaultSport) || DEF.sports[0];
   return {teams: [], games: [], sports: clone(DEF.sports).map(normSport), templates: {}, cur: null,
-    ui: {view: 'games', team: null, ci: 'ref', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
+    ui: {view: 'games', team: null, ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
       draft: {sport: sp.id, home: '', away: '', date: today()}}};
 }
 function mkPlan(spId, S) {
@@ -370,19 +373,33 @@ function penEnd(sp, per, gt, dur) {
 }
 const gEndTxt = (sp, q, ge, gp) => ge == null ? perTxt(sp, gp) : fmtG(ge) + (gp !== q ? ' (' + perShort(sp, gp) + ')' : '');
 const gtSum = (sp, e) => '@ ' + fmtG(e.gt) + (e.gp != null ? ' → ' + gEndTxt(sp, e.p, e.ge, e.gp) : '');
+/* Seconds left in the period at game time gt (null if unknown: counting up needs the period length) */
+function perRemain(sp, per, gt) {
+  const L = (sp.perMin || 0) * 60;
+  if (sp.gclk === 'down') return gt;
+  if (L <= 0) return null;
+  return Math.max(0, (sp.gclk === 'cum' ? per * L : L) - gt);
+}
 /* Attaches the game time to a penalty event and its timer (if any) */
 function penGT(sp, e, t, secs) {
   e.gt = secs; delete e.ge; delete e.gp;
   if (e.d) { const r = penEnd(sp, e.p, secs, e.d); e.ge = r.sec; e.gp = r.per; }
-  if (t) { t.gs = secs; t.gq = e.p; t.ge = e.ge; t.gp = e.gp; }
+  if (t) {
+    t.gs = secs; t.gq = e.p; t.ge = e.ge; t.gp = e.gp;
+    /* A penalty longer than the time left in the period: the countdown pauses at the end of the period (until restarted manually) */
+    delete t.pz;
+    const left = t.st === 'wait' && !t.paused ? perRemain(sp, e.p, secs) : null;
+    if (left != null && left > 0 && e.d > left) t.pz = (e.d - left) * 1000;
+  }
 }
 /* Starts waiting penalty timers (all, or only one) and moves the linked penalty event to the actual start time */
 function startWaiting(g, onlyId) {
   const now = Date.now();
   g.tm.forEach(t => {
     if (t.st !== 'wait' || (onlyId && t.id !== onlyId)) return;
-    t.st = 'run';
-    const e = g.ev.find(x => x.tm === t.id); if (e) e.ts = now;
+    t.st = 'run'; t.paused = false;
+    /* the event time moves to the first start only, not to a restart after a period break */
+    if (!t.began) { t.began = true; const e = g.ev.find(x => x.tm === t.id); if (e) e.ts = now; }
   });
 }
 const hms = ts => { const d = new Date(ts); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':'); };
@@ -517,7 +534,7 @@ function viewGames() {
   const opts = (list, sel) => list.map(t => '<option value="' + t.id + '"' + (t.id === sel ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('');
   const own = S.teams.filter(t => t.sport === d.sport), other = S.teams.filter(t => t.sport !== d.sport);
   const opt = sel => '<option value="">Choose team</option>' + opts(own, sel) + (other.length ? '<optgroup label="Other sports">' + opts(other, sel) + '</optgroup>' : '');
-  const list = S.games.map(g => '<div class="card row"><div class="grow"><b>' + esc(g.home.name) + ' vs ' + esc(g.away.name) + '</b><div class="mute small">' + esc(g.date) + ' · ' + esc(spOf(g).name) + (spOf(g).scoring ? ' · ' + score(g, 'home') + ':' + score(g, 'away') : '') + '</div></div>' +
+  const list = S.games.map(g => '<div class="card row"><div class="grow"><b>' + esc(g.home.name) + ' vs ' + esc(g.away.name) + '</b><span class="sppill">' + esc(spOf(g).name) + '</span><div class="mute small">' + esc(g.date) + (spOf(g).scoring ? ' · ' + score(g, 'home') + ':' + score(g, 'away') : '') + '</div></div>' +
     '<button class="pri" data-act="gsel" data-id="' + g.id + '" title="Open game" aria-label="Open game">' + ico('play') + '</button><button class="danger" data-act="gdel" data-id="' + g.id + '" title="Delete game" aria-label="Delete game">' + ico('x') + '</button></div>').join('') || '<div class="mute">No games yet.</div>';
   return '<h2>Games</h2><div class="grid2"><div><div class="card"><h3>New game</h3>' +
     '<label>Sport</label><select data-inp="draft" data-k="sport">' + S.sports.map(s => '<option value="' + esc(s.id) + '"' + (d.sport === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>' +
@@ -538,7 +555,11 @@ function sortedPl(list) {
 }
 function viewTeams() {
   const t = team();
-  const list = [...S.teams].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'})).map(x => '<button class="team ' + (t && t.id === x.id ? 'on' : '') + '" data-act="tsel" data-id="' + x.id + '">' + esc(x.name) + ' <span class="mute small">(' + x.players.length + ')</span></button>').join('');
+  /* grouped by sport (in the order of the sports in Settings), alphabetical within a sport */
+  const tbtn = x => '<button class="team ' + (t && t.id === x.id ? 'on' : '') + '" data-act="tsel" data-id="' + x.id + '">' + esc(x.name) + ' <span class="mute small">(' + x.players.length + ')</span></button>';
+  const byName = (a, b) => a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'});
+  const list = S.sports.map(sp => ({sp, L: S.teams.filter(x => sportById(x.sport).id === sp.id).sort(byName)})).filter(o => o.L.length)
+    .map(o => '<div class="grp">' + esc(o.sp.name) + '</div>' + o.L.map(tbtn).join('')).join('');
   let ed = '';
   if (t) {
     const byName = S.ui.tsort === 'name', tags = teamTags(t);
@@ -663,15 +684,16 @@ function viewCheckin() {
 }
 
 function viewPlan() {
-  const g = cur();
+  const g = cur(), ph = PH.some(x => x[0] === S.ui.pl) ? S.ui.pl : 'pre';
   const sec = ([k, n]) => '<div class="card"><h3>' + n + '</h3>' + g.plan[k].map((it, i) => '<div class="pi"><div class="row"><input class="grow" style="width:auto" placeholder="Title" value="' + esc(it.t) + '" data-inp="pi" data-ph="' + k + '" data-id="' + it.id + '" data-k="t">' +
     '<button data-act="p-up" data-ph="' + k + '" data-id="' + it.id + '"' + (i === 0 ? ' disabled' : '') + '>↑</button><button data-act="p-down" data-ph="' + k + '" data-id="' + it.id + '"' + (i === g.plan[k].length - 1 ? ' disabled' : '') + '>↓</button>' +
     '<button class="danger" data-act="p-del" data-ph="' + k + '" data-id="' + it.id + '">×</button></div>' +
     '<textarea placeholder="Details: sponsor text, standings, notes ..." data-auto="1" data-inp="pi" data-ph="' + k + '" data-id="' + it.id + '" data-k="d">' + esc(it.d) + '</textarea></div>').join('') +
     '<button data-act="p-add" data-ph="' + k + '" style="margin-top:8px">+ Add item</button></div>';
   return '<h2>Schedule</h2><div class="mute small" style="margin-bottom:10px">Your script for this game. Items and their details show up as a checklist: Pre-game in the Intro tab, Breaks and Post-game in the Game tab. ' + (spOf(g).brkReset !== false ? 'Breaks are checked off separately for every ' + esc(spOf(g).label.toLowerCase()) + '.' : 'Breaks checks carry over between periods; reset them in the Game tab.') + '</div>' +
-    '<div class="grid2"><div>' + sec(PH[0]) + sec(PH[2]) + '</div><div>' + sec(PH[1]) +
-    '<div class="card"><button data-act="p-tpl">Save as template for ' + esc(spOf(g).name) + '</button><div class="mute small" style="margin-top:6px">New ' + esc(spOf(g).name) + ' games start with this schedule.</div></div></div></div>';
+    '<div class="grid2" style="grid-template-columns:260px 1fr"><div>' + PH.map(([k, n]) => '<button class="team ' + (ph === k ? 'on' : '') + '" data-act="plside" data-p="' + k + '">' + n + ' <span class="mute small">(' + g.plan[k].length + ')</span></button>').join('') +
+    '</div><div>' + sec(PH.find(x => x[0] === ph)) +
+    '<div class="card"><button data-act="p-tpl">Save as template for ' + esc(spOf(g).name) + '</button><div class="mute small" style="margin-top:6px">New ' + esc(spOf(g).name) + ' games start with this schedule (all three parts).</div></div></div></div>';
 }
 
 const staffList = (g, side) => String(g[side].staff || '').split(/[,\/\n]+/).map(x => x.trim()).filter(Boolean);
@@ -731,7 +753,7 @@ function gtLine(t) {
 }
 function tmLabel(t) {
   return '<b>' + (t.side === 'home' ? 'H' : 'A') + ' ' + esc(t.label) + '</b>' + (t.cn ? ' <span class="small mute">' + esc(t.cn) + '</span>' : '') + gtLine(t) +
-    (t.st === 'done' ? '<div class="small" style="color:#ffd0d2;font-weight:700">Announce return!</div>' : t.st === 'wait' ? '<div class="small" style="color:var(--acc);font-weight:700">Waiting for restart</div>' : '');
+    (t.st === 'done' ? '<div class="small" style="color:#ffd0d2;font-weight:700">Announce return!</div>' : t.st === 'wait' ? '<div class="small" style="color:var(--acc);font-weight:700">' + (t.paused ? 'Paused at end of period, restart manually' : 'Waiting for restart') + '</div>' : '');
 }
 function tmBtns(t) {
   return t.st === 'wait' ? '<button class="pri" data-act="tm-start" data-id="' + t.id + '">Start</button><button data-act="tmx" data-id="' + t.id + '">×</button>'
@@ -995,6 +1017,7 @@ const acts = {
   rreset() { const g = cur(), ph = S.ui.phase; g.plan[ph].forEach(i => { delete g.chk[rKey(g, ph, i.id)]; }); save(); render(); },
   rbtoggle() { S.ui.rb = !S.ui.rb; save(); render(); },
   /* check-in */
+  plside(el) { S.ui.pl = el.dataset.p; save(); render(); },
   ciside(el) { S.ui.ci = el.dataset.side; save(); render(); },
   'ci-all'(el) { const v = el.dataset.v === '1'; cur().roster[el.dataset.side].forEach(e => { e.on = v; }); save(); render(); },
   'ci-on'(el) { const e = findE(cur(), el.dataset.side, el.dataset.id); e.on = !e.on; save(); render(); },
@@ -1204,8 +1227,11 @@ setInterval(() => {
     g.tm.forEach(t => {
       if (t.st !== 'run') return;
       t.rem -= dt; const fin = t.rem <= 0; if (fin) { t.rem = 0; t.st = 'done'; changed = true; }
+      /* period over: pause at the scoreboard's 0:00, restart manually */
+      const pz = !fin && t.pz != null && t.rem <= t.pz;
+      if (pz) { t.rem = t.pz; delete t.pz; t.st = 'wait'; t.paused = true; changed = true; toast('Period over: ' + t.label + ' paused at ' + fmtT(t.rem) + ', restart manually'); }
       const el = document.querySelector('[data-tid="' + t.id + '"]');
-      if (el) { el.className = 'tm ' + tmClass(t); el.querySelector('.tt').textContent = fmtT(t.rem); if (fin) { el.firstElementChild.innerHTML = tmLabel(t); el.querySelector('.tmb').innerHTML = tmBtns(t); } }
+      if (el) { el.className = 'tm ' + tmClass(t); el.querySelector('.tt').textContent = fmtT(t.rem); if (fin || pz) { el.firstElementChild.innerHTML = tmLabel(t); el.querySelector('.tmb').innerHTML = tmBtns(t); } }
     });
     if (had && !g.tm.some(t => t.st === 'run')) {
       g.clk = false; changed = true;
