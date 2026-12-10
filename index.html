@@ -164,6 +164,241 @@ const INTRO_ORDERS = [['ref', 'away', 'home'], ['away', 'ref', 'home'], ['away',
 const INTRO_NAMES = {ref: 'Officials', away: 'Away', home: 'Home'};
 const OLD_SPORT_IDS = {hockey_halle: 'indoor-hockey', hockey_feld: 'field-hockey', wasserball: 'water-polo', volleyball: 'volleyball', basketball: 'basketball'};
 
+/* ---------- i18n ---------- */
+/* UI texts are written in English in the code; tr('English text') looks up the German translation (DE below) and falls back to the English text.
+   {name} placeholders are filled from the second argument. Sport presets and user data are not translated. */
+const LANGS = [['auto', 'Auto (browser)'], ['en', 'English'], ['de', 'Deutsch']];
+let LANG = 'en';
+function langOf() { const l = S && S.ui.lang; return l === 'en' || l === 'de' ? l : (/^de\b/i.test(navigator.language || '') ? 'de' : 'en'); }
+function tr(s, v) { let r = (LANG === 'de' && DE[s]) || s; if (v) r = r.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m); return r; }
+const DE = {
+  "Sure?": "Sicher?",
+  "Undo": "Rückgängig",
+  "Another team block \"{name}\" was ignored": "Weiterer Teamblock \"{name}\" wurde ignoriert",
+  "Duplicate numbers: {list}": "Doppelte Nummern: {list}",
+  "Duplicate names: {list}": "Doppelte Namen: {list}",
+  "{n} without number": "{n} ohne Nummer",
+  "{n} repeated entries removed": "{n} wiederholte Einträge entfernt",
+  "{n} number(s) without a name ignored": "{n} Nummer(n) ohne Namen ignoriert",
+  "Unknown tag code(s) dropped from repeated names: {list} (add them to the sport under Settings to import them as tags)": "Unbekannte Tag-Kürzel bei wiederholten Namen verworfen: {list} (in den Settings bei der Sportart anlegen, um sie als Tags zu importieren)",
+  "Teams": "Teams",
+  "Games": "Spiele",
+  "Schedule": "Ablauf",
+  "Check-in is incomplete": "Check-in ist unvollständig",
+  "Check-in": "Check-in",
+  "Intro": "Intro",
+  "Game": "Spiel",
+  "Settings": "Einstellungen",
+  "Data": "Daten",
+  "Choose team": "Team wählen",
+  "Other sports": "Andere Sportarten",
+  "Open game": "Spiel öffnen",
+  "Delete game": "Spiel löschen",
+  "No games yet.": "Noch keine Spiele.",
+  "New game": "Neues Spiel",
+  "Sport": "Sportart",
+  "Home": "Heim",
+  "Away": "Gast",
+  "Date": "Datum",
+  "Create game": "Spiel anlegen",
+  "Create two teams first (Teams tab), or load sample teams under Data.": "Lege zuerst zwei Teams an (Tab Teams) oder lade unter Daten Beispielteams.",
+  "No.": "Nr.",
+  "Name": "Name",
+  "Say as": "Aussprache",
+  "Team name": "Teamname",
+  "Sport (defines the player tags)": "Sportart (bestimmt die Spieler-Tags)",
+  "Coaches / staff": "Trainer / Betreuer",
+  "Roster ({n})": "Kader ({n})",
+  "Sort": "Sortierung",
+  "Number": "Nummer",
+  "Last name": "Nachname",
+  "+ Player": "+ Spieler",
+  "Delete team": "Team löschen",
+  "Import roster": "Kader importieren",
+  "New team": "Neues Team",
+  "e.g. HC Example 1": "z. B. HC Beispiel 1",
+  "Copy a table from Word or a web page and paste it here. Number, tags, name and coaches are recognised.": "Tabelle aus Word oder einer Webseite kopieren und hier einfügen. Nummer, Tags, Name und Trainer werden erkannt.",
+  "Leave empty to start with an empty team.": "Leer lassen für ein leeres Team.",
+  "Number, tags, name ...": "Nummer, Tags, Name ...",
+  "Append to roster": "An Kader anhängen",
+  "Replace roster": "Kader ersetzen",
+  "Create team": "Team anlegen",
+  "New team …": "Neues Team …",
+  "Colour": "Farbe",
+  "Seconds, e.g. 300, 600": "Sekunden, z. B. 300, 600",
+  "Out at": "Raus ab",
+  "Delete card": "Karte löschen",
+  "Code": "Kürzel",
+  "Label": "Bezeichnung",
+  "Priority": "Priorität",
+  "Delete tag": "Tag löschen",
+  "Delete sport": "Sportart löschen",
+  "Periods": "Perioden",
+  "Number of periods": "Anzahl Perioden",
+  "Period name (Half, Quarter, Set, Inning ...)": "Name der Periode (Halbzeit, Viertel, Satz, Inning ...)",
+  "Overtime label (OT gives OT1, OT2 ...; always available after the last {p})": "Bezeichnung Verlängerung (OT ergibt OT1, OT2 ...; immer verfügbar nach der letzten Periode: {p})",
+  "Reset the Breaks checklist for every {p} (otherwise checks stay until you reset them)": "Pausen-Checkliste pro Periode ({p}) zurücksetzen (sonst bleiben die Haken, bis du sie zurücksetzt)",
+  "Reset per {p}: on": "Zurücksetzen pro {p}: an",
+  "Reset per {p}: off": "Zurücksetzen pro {p}: aus",
+  "Recording": "Erfassung",
+  "Scoring (Goal, Point, Run ...)": "Wertung (Tor, Punkt, Run ...)",
+  "Tracked": "Erfasst",
+  "Off": "Aus",
+  "Fouls per player": "Fouls pro Spieler",
+  "fouls until out": "Fouls bis zum Ausschluss",
+  "Timeouts per team (shown in the score bar of the Game tab)": "Auszeiten pro Team (in der Ergebnisleiste im Tab Spiel)",
+  "allowed (0 = no limit)": "erlaubt (0 = unbegrenzt)",
+  "Counted per {p}": "Gezählt pro {p}",
+  "Counted per game": "Gezählt pro Spiel",
+  "Primary record type (the Game tab starts in it and returns to it after each entry)": "Primäre Erfassungsart (der Tab Spiel startet damit und kehrt nach jedem Eintrag dahin zurück)",
+  "Foul": "Foul",
+  "Stay in the selected mode after each entry (otherwise it switches back to the primary record type)": "Nach jedem Eintrag im gewählten Modus bleiben (sonst Rückkehr zur primären Erfassungsart)",
+  "Keep mode: on": "Modus halten: an",
+  "Keep mode: off": "Modus halten: aus",
+  "Penalty cards": "Strafkarten",
+  "Name, colour, suspension in seconds (comma separated for several options, empty = no suspension), out at (0 = never, 1 = red card, 2 = second card ...)": "Name, Farbe, Strafzeit in Sekunden (kommagetrennt für mehrere Optionen, leer = keine Strafzeit), Raus ab (0 = nie, 1 = Rote Karte, 2 = zweite Karte ...)",
+  "+ Card": "+ Karte",
+  "Game clock": "Spieluhr",
+  "Optional: record the scoreboard time with a penalty and show when it ends. Direction can be changed per game.": "Optional: Anzeigetafel-Zeit bei einer Strafe erfassen und anzeigen, wann sie endet. Die Richtung ist pro Spiel änderbar.",
+  "min per {p} (0 = unknown)": "Min. pro {p} (0 = unbekannt)",
+  "Order after Pre-game and position of the coaches within a team. Both can be changed per game in the Intro tab.": "Reihenfolge nach dem Pre-game und Position der Trainer im Team. Beides ist pro Spiel im Tab Intro änderbar.",
+  "Coaches: before players": "Trainer: vor den Spielern",
+  "Coaches: after players": "Trainer: nach den Spielern",
+  "Player tags": "Spieler-Tags",
+  "Short codes shown next to a player, also recognised by the roster import. Priority tags are listed first in lineups.": "Kurzkürzel neben einem Spieler, auch vom Kader-Import erkannt. Prioritäts-Tags stehen in den Aufstellungen zuerst.",
+  "+ Tag": "+ Tag",
+  "+ Sport": "+ Sportart",
+  "Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.": "Änderungen gelten für neue Spiele. Bestehende Spiele behalten ihre Einstellungen, außer den Spieler-Tags, die immer der Sportart folgen.",
+  "No officials entered": "Keine Schiedsrichter eingetragen",
+  "No coaches entered": "Keine Trainer eingetragen",
+  "Nobody checked in for {name}": "Niemand eingecheckt bei {name}",
+  "{n} checked in without number": "{n} eingecheckt ohne Nummer",
+  "Duplicate number {list}": "Doppelte Nummer {list}",
+  "{on} of {n} present": "{on} von {n} anwesend",
+  "Activate all": "Alle aktivieren",
+  "Deactivate all": "Alle deaktivieren",
+  "Sort by number": "Nach Nummer sortieren",
+  "Save numbers to team": "Nummern im Team speichern",
+  "Officials": "Schiedsrichter",
+  "This is only a hint, you can continue anyway.": "Das ist nur ein Hinweis, du kannst trotzdem weitermachen.",
+  "Officials / referees (comma separated)": "Schiedsrichter / Offizielle (kommagetrennt)",
+  "{n} more hints on the other tabs.": "{n} weitere Hinweise in den anderen Tabs.",
+  "{n} more hint on the other tabs.": "{n} weiterer Hinweis in den anderen Tabs.",
+  "Title": "Titel",
+  "Details: sponsor text, standings, notes ...": "Details: Sponsorentext, Tabelle, Notizen ...",
+  "+ Add item": "+ Punkt hinzufügen",
+  "Your script for this game. Items and their details show up as a checklist: Pre-game in the Intro tab, Breaks and Post-game in the Game tab.": "Dein Ablauf für dieses Spiel. Punkte und Details erscheinen als Checkliste: Pre-game im Tab Intro, Pausen und Post-game im Tab Spiel.",
+  "Breaks are checked off separately for every {p}.": "Pausen werden für jede Periode ({p}) separat abgehakt.",
+  "Breaks checks carry over between periods; reset them in the Game tab.": "Die Haken bei den Pausen bleiben zwischen den Perioden bestehen; zurückgesetzt wird im Tab Spiel.",
+  "Save as template for {sport}": "Als Vorlage für {sport} speichern",
+  "New {sport} games start with this schedule (all three parts).": "Neue {sport}-Spiele starten mit diesem Ablauf (alle drei Teile).",
+  "Saved as template for {sport}": "Als Vorlage für {sport} gespeichert",
+  "Pre-game": "Pre-game",
+  "Breaks": "Pausen",
+  "Post-game": "Post-game",
+  "Coaches first": "Trainer zuerst",
+  "Priority tags first": "Prioritäts-Tags zuerst",
+  "Position of the Announce next button": "Position des Announce-next-Buttons",
+  "Button: ": "Button: ",
+  "left": "links",
+  "right": "rechts",
+  "Intro order": "Reihenfolge Intro",
+  "Reset checks": "Haken zurücksetzen",
+  "(untitled)": "(ohne Titel)",
+  "Edit schedule": "Ablauf bearbeiten",
+  "No officials entered yet (Check-in tab).": "Noch keine Schiedsrichter eingetragen (Tab Check-in).",
+  "Coach": "Trainer",
+  "No players marked as present.": "Keine Spieler als anwesend markiert.",
+  "Unknown": "Unbekannt",
+  "Game time": "Spielzeit",
+  "Announce return!": "Rückkehr ansagen!",
+  "Paused at end of period, restart manually": "Am Periodenende pausiert, manuell neu starten",
+  "Waiting for restart": "Wartet auf Neustart",
+  "Start": "Start",
+  "OK": "OK",
+  "No active penalties": "Keine aktiven Strafen",
+  "OUT": "AUS",
+  "Pen": "Str.",
+  "Timeout": "Auszeit",
+  "Penalty": "Strafe",
+  "{done} of {n} announced": "{done} von {n} angesagt",
+  "after {p}": "nach {p}",
+  "Add item ...": "Punkt hinzufügen ...",
+  "Add item": "Punkt hinzufügen",
+  "Delete digit": "Ziffer löschen",
+  "Clear": "Leeren",
+  "Game time (scoreboard)": "Spielzeit (Anzeigetafel)",
+  "Seconds must be below 60": "Sekunden müssen unter 60 liegen",
+  "Period": "Periode",
+  "min": "Min.",
+  "No events yet": "Noch keine Ereignisse",
+  "Type": "Art",
+  "Regular": "Regulär",
+  "Card": "Karte",
+  "Suspension": "Strafzeit",
+  "No suspension": "Keine Strafzeit",
+  "Player is out": "Spieler ist raus",
+  "Player is out at card {n}": "Spieler ist ab Karte {n} raus",
+  "Fouls": "Fouls",
+  "vs": "vs",
+  "Events": "Ereignisse",
+  "Play running (tap to stop)": "Spiel läuft (tippen zum Stoppen)",
+  "Play stopped (tap to resume)": "Spiel gestoppt (tippen zum Fortsetzen)",
+  "Language": "Sprache",
+  "Auto (browser)": "Automatisch (Browser)",
+  "Backup": "Backup",
+  "Local storage is not available. Data is lost when the page closes. Please export.": "Lokaler Speicher nicht verfügbar. Die Daten gehen beim Schließen der Seite verloren. Bitte exportieren.",
+  "Save as file": "Als Datei speichern",
+  "Copy to clipboard": "In die Zwischenablage kopieren",
+  "Load backup file (replaces everything)": "Backup-Datei laden (ersetzt alles)",
+  "Or paste JSON": "Oder JSON einfügen",
+  "Import (replaces everything)": "Importieren (ersetzt alles)",
+  "Sample data": "Beispieldaten",
+  "Fictional teams from defaults.json to try things out (with a duplicate number and a player without number).": "Fiktive Teams aus defaults.json zum Ausprobieren (mit einer doppelten Nummer und einem Spieler ohne Nummer).",
+  "Add sample teams": "Beispielteams hinzufügen",
+  "App version": "App-Version",
+  "If an installed copy keeps showing old behaviour: this clears the app cache and reloads it. Your teams, games and settings are kept.": "Wenn eine installierte Kopie altes Verhalten zeigt: Das leert den App-Cache und lädt neu. Teams, Spiele und Einstellungen bleiben erhalten.",
+  "Clear app cache and reload": "App-Cache leeren und neu laden",
+  "Default sports": "Standard-Sportarten",
+  "Presets come from defaults.json. This restores all sports that ship with the app to their preset values (own sports are kept). Existing games keep their settings.": "Die Voreinstellungen kommen aus defaults.json. Das setzt alle mitgelieferten Sportarten auf ihre Voreinstellungen zurück (eigene Sportarten bleiben). Bestehende Spiele behalten ihre Einstellungen.",
+  "Reset default sports": "Standard-Sportarten zurücksetzen",
+  "Delete everything": "Alles löschen",
+  "Delete all data": "Alle Daten löschen",
+  "Announce next": "Announce next",
+  "Check-in incomplete: {list}": "Check-in unvollständig: {list}",
+  "Please enter a team name": "Bitte einen Teamnamen eingeben",
+  "No players recognised.": "Keine Spieler erkannt.",
+  "{n} players imported": "{n} Spieler importiert",
+  "coaches: {names}": "Trainer: {names}",
+  "Keep at least one sport": "Mindestens eine Sportart behalten",
+  "Default sports restored": "Standard-Sportarten wiederhergestellt",
+  "Please choose two different teams": "Bitte zwei verschiedene Teams wählen",
+  "Numbers saved to team": "Nummern im Team gespeichert",
+  "Away team": "Gastteam",
+  "Home team": "Heimteam",
+  "Intro done: game on": "Intro fertig: Spiel läuft",
+  "Next: {name}": "Weiter: {name}",
+  "over the limit": "über dem Limit",
+  "Invalid game time, type it again": "Ungültige Spielzeit, bitte neu eingeben",
+  "Type the game time on the keypad, then tap again": "Spielzeit auf dem Ziffernblock eingeben, dann erneut tippen",
+  "invalid game time, not recorded": "ungültige Spielzeit, nicht erfasst",
+  "starts when play resumes": "startet bei Wiederanpfiff",
+  "Copied": "Kopiert",
+  "Copy not possible": "Kopieren nicht möglich",
+  "No sample teams in defaults.json": "Keine Beispielteams in defaults.json",
+  "Sample teams added": "Beispielteams hinzugefügt",
+  "Sample teams reset": "Beispielteams zurückgesetzt",
+  "Import successful.": "Import erfolgreich.",
+  "Import failed: not a valid backup.": "Import fehlgeschlagen: kein gültiges Backup.",
+  "Period over: {name} paused at {time}, restart manually": "Periode vorbei: {name} bei {time} pausiert, manuell neu starten",
+  "Play stopped (tap when play resumes)": "Spiel gestoppt (tippen, wenn es weitergeht)",
+  "defaults.json could not be loaded, using minimal built-in defaults": "defaults.json konnte nicht geladen werden, minimale eingebaute Standardwerte aktiv",
+  "Game clock: off": "Spieluhr: aus",
+  "Clock ↓ counts down": "Uhr ↓ zählt runter",
+  "Clock ↑ per period": "Uhr ↑ pro Periode",
+  "Clock ↑ whole game": "Uhr ↑ ganzes Spiel",
+  "Special {score} types, comma separated (e.g. Penalty corner, Home run; empty = regular only)": "Spezielle {score}-Typen, kommagetrennt (z. B. Strafecke, Home Run; leer = nur reguläre)"
+};
 const $ = s => document.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -187,7 +422,7 @@ const GCLK_TXT = {off: 'Game clock: off', down: 'Clock ↓ counts down', up: 'Cl
 function blank() {
   const sp = DEF.sports.find(x => x.id === DEF.defaultSport) || DEF.sports[0];
   return {teams: [], games: [], sports: clone(DEF.sports).map(normSport), templates: {}, cur: null,
-    ui: {view: 'games', team: null, ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
+    ui: {view: 'games', team: null, lang: 'auto', ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
       draft: {sport: sp.id, home: '', away: '', date: today()}}};
 }
 function mkPlan(spId, S) {
@@ -263,6 +498,7 @@ function migrate(S) {
   if (S.ui.evp == null) S.ui.evp = false;
   if (S.ui.hold == null) S.ui.hold = false;
   if (S.ui.tsort !== 'name') S.ui.tsort = 'num';
+  if (!['auto', 'en', 'de'].includes(S.ui.lang)) S.ui.lang = 'auto';
   if (S.ui.card === undefined) S.ui.card = null;
   if (S.ui.gt == null) S.ui.gt = '';
   delete S.ui.gk; /* former flag, replaced by ui.prio */
@@ -406,14 +642,14 @@ const hms = ts => { const d = new Date(ts); return [d.getHours(), d.getMinutes()
 const refs = g => String(g.ref || '').split(/[,\/\n]+/).map(s => s.trim()).filter(Boolean);
 function arm(el, txt) {
   if (el.dataset.armed === '1') return true;
-  el.dataset.armed = '1'; el._o = el.innerHTML; el.textContent = txt || 'Sure?';
+  el.dataset.armed = '1'; el._o = el.innerHTML; el.textContent = txt || tr('Sure?');
   setTimeout(() => { if (el.isConnected) { el.dataset.armed = ''; el.innerHTML = el._o; } }, 3000);
   return false;
 }
 let toastT;
 function toast(msg, undo) {
   const t = $('#toast');
-  t.innerHTML = '<span>' + esc(msg) + '</span>' + (undo ? '<button data-act="undo">Undo</button>' : '');
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + (undo ? '<button data-act="undo">' + tr('Undo') + '</button>' : '');
   t.className = 'show'; clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, 4500);
 }
 
@@ -480,7 +716,7 @@ function parseRoster(text, tags) {
     if (mode === 's') {
       if (!after && nxt && isNum(nxt)) {
         if (t.toLowerCase() === teamName.toLowerCase()) { mode = 'p'; continue; }
-        warn.push('Another team block "' + t + '" was ignored'); break;
+        warn.push(tr('Another team block "{name}" was ignored', {name: t})); break;
       }
       staff.push(flipStaff(t)); continue;
     }
@@ -509,12 +745,12 @@ function parseRoster(text, tags) {
   const cn = {}, cm = {};
   out.forEach(p => { if (p.n) cn[p.n] = (cn[p.n] || 0) + 1; cm[p.name.toLowerCase()] = (cm[p.name.toLowerCase()] || 0) + 1; });
   const dn = Object.keys(cn).filter(k => cn[k] > 1), dm = out.filter(p => cm[p.name.toLowerCase()] > 1).map(p => p.name);
-  if (dn.length) warn.push('Duplicate numbers: ' + dn.join(', '));
-  if (dm.length) warn.push('Duplicate names: ' + [...new Set(dm)].join(', '));
-  const nn = out.filter(p => !p.n).length; if (nn) warn.push(nn + ' without number');
-  if (removed) warn.push(removed + ' repeated entries removed');
-  if (orphan) warn.push(orphan + ' number(s) without a name ignored');
-  if (unk.size) warn.push('Unknown tag code(s) dropped from repeated names: ' + [...unk].join(', ') + ' (add them to the sport under Settings to import them as tags)');
+  if (dn.length) warn.push(tr('Duplicate numbers: {list}', {list: dn.join(', ')}));
+  if (dm.length) warn.push(tr('Duplicate names: {list}', {list: [...new Set(dm)].join(', ')}));
+  const nn = out.filter(p => !p.n).length; if (nn) warn.push(tr('{n} without number', {n: nn}));
+  if (removed) warn.push(tr('{n} repeated entries removed', {n: removed}));
+  if (orphan) warn.push(tr('{n} number(s) without a name ignored', {n: orphan}));
+  if (unk.size) warn.push(tr('Unknown tag code(s) dropped from repeated names: {list} (add them to the sport under Settings to import them as tags)', {list: [...unk].join(', ')}));
   return {team: teamName, players: out, staff: [...new Set(staff)], warn};
 }
 
@@ -522,9 +758,9 @@ function parseRoster(text, tags) {
 function nav() {
   const v = S.ui.view, g = cur();
   const b = (k, t, ti) => '<button data-act="view" data-v="' + k + '"' + (ti ? ' title="' + ti + '" aria-label="' + ti + '"' : '') + ' class="' + (v === k ? 'on' : '') + '">' + t + '</button>';
-  return '<nav><img class="brandimg" src="icon-192.png" alt="SportPA" title="SportPA"><span class="ver verv">' + esc(appVer) + '</span>' + b('teams', 'Teams') + b('games', 'Games') + '<span class="sep"></span>' +
-    (g ? b('plan', 'Schedule') + (ciIssues(g).length ? '<button data-act="view" data-v="checkin" class="warn ' + (v === 'checkin' ? 'on' : '') + '" title="Check-in is incomplete" aria-label="Check-in is incomplete">Check-in ⚠</button>' : b('checkin', 'Check-in')) + b('intro', 'Intro') + b('play', 'Game') : '') +
-    '<span class="sep"></span>' + b('settings', ico('gear'), 'Settings') + b('data', ico('disk'), 'Data') +
+  return '<nav><img class="brandimg" src="icon-192.png" alt="SportPA" title="SportPA"><span class="ver verv">' + esc(appVer) + '</span>' + b('teams', tr('Teams')) + b('games', tr('Games')) + '<span class="sep"></span>' +
+    (g ? b('plan', tr('Schedule')) + (ciIssues(g).length ? '<button data-act="view" data-v="checkin" class="warn ' + (v === 'checkin' ? 'on' : '') + '" title="' + tr('Check-in is incomplete') + '" aria-label="' + tr('Check-in is incomplete') + '">' + tr('Check-in') + ' ⚠</button>' : b('checkin', tr('Check-in'))) + b('intro', tr('Intro')) + b('play', tr('Game')) : '') +
+    '<span class="sep"></span>' + b('settings', ico('gear'), tr('Settings')) + b('data', ico('disk'), tr('Data')) +
     '<span class="navr">' + (g ? '<span class="mute small">' + esc(g.home.name) + ' vs ' + esc(g.away.name) + '</span>' : '') + '<b id="now" class="now"></b></span></nav>';
 }
 
@@ -533,20 +769,20 @@ function viewGames() {
   /* teams of the selected sport first, all others stay selectable */
   const opts = (list, sel) => list.map(t => '<option value="' + t.id + '"' + (t.id === sel ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('');
   const own = S.teams.filter(t => t.sport === d.sport), other = S.teams.filter(t => t.sport !== d.sport);
-  const opt = sel => '<option value="">Choose team</option>' + opts(own, sel) + (other.length ? '<optgroup label="Other sports">' + opts(other, sel) + '</optgroup>' : '');
+  const opt = sel => '<option value="">' + tr('Choose team') + '</option>' + opts(own, sel) + (other.length ? '<optgroup label="' + tr('Other sports') + '">' + opts(other, sel) + '</optgroup>' : '');
   const list = S.games.map(g => '<div class="card row"><div class="grow"><b>' + esc(g.home.name) + ' vs ' + esc(g.away.name) + '</b><span class="sppill">' + esc(spOf(g).name) + '</span><div class="mute small">' + esc(g.date) + (spOf(g).scoring ? ' · ' + score(g, 'home') + ':' + score(g, 'away') : '') + '</div></div>' +
-    '<button class="pri" data-act="gsel" data-id="' + g.id + '" title="Open game" aria-label="Open game">' + ico('play') + '</button><button class="danger" data-act="gdel" data-id="' + g.id + '" title="Delete game" aria-label="Delete game">' + ico('x') + '</button></div>').join('') || '<div class="mute">No games yet.</div>';
-  return '<h2>Games</h2><div class="grid2"><div><div class="card"><h3>New game</h3>' +
-    '<label>Sport</label><select data-inp="draft" data-k="sport">' + S.sports.map(s => '<option value="' + esc(s.id) + '"' + (d.sport === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>' +
-    '<label>Home</label><select data-inp="draft" data-k="home">' + opt(d.home) + '</select>' +
-    '<label>Away</label><select data-inp="draft" data-k="away">' + opt(d.away) + '</select>' +
-    '<label>Date</label><input type="date" value="' + esc(d.date) + '" data-inp="draft" data-k="date">' +
-    '<div style="margin-top:10px"><button class="pri" data-act="newgame">Create game</button></div>' +
-    (S.teams.length < 2 ? '<div class="warnbox">Create two teams first (Teams tab), or load sample teams under Data.</div>' : '') +
+    '<button class="pri" data-act="gsel" data-id="' + g.id + '" title="' + tr('Open game') + '" aria-label="' + tr('Open game') + '">' + ico('play') + '</button><button class="danger" data-act="gdel" data-id="' + g.id + '" title="' + tr('Delete game') + '" aria-label="' + tr('Delete game') + '">' + ico('x') + '</button></div>').join('') || '<div class="mute">' + tr('No games yet.') + '</div>';
+  return '<h2>' + tr('Games') + '</h2><div class="grid2"><div><div class="card"><h3>' + tr('New game') + '</h3>' +
+    '<label>' + tr('Sport') + '</label><select data-inp="draft" data-k="sport">' + S.sports.map(s => '<option value="' + esc(s.id) + '"' + (d.sport === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select>' +
+    '<label>' + tr('Home') + '</label><select data-inp="draft" data-k="home">' + opt(d.home) + '</select>' +
+    '<label>' + tr('Away') + '</label><select data-inp="draft" data-k="away">' + opt(d.away) + '</select>' +
+    '<label>' + tr('Date') + '</label><input type="date" value="' + esc(d.date) + '" data-inp="draft" data-k="date">' +
+    '<div style="margin-top:10px"><button class="pri" data-act="newgame">' + tr('Create game') + '</button></div>' +
+    (S.teams.length < 2 ? '<div class="warnbox">' + tr('Create two teams first (Teams tab), or load sample teams under Data.') + '</div>' : '') +
     '</div></div><div>' + list + '</div></div>';
 }
 
-let impMsg = '';
+let impMsg = '', impName = '';
 const sportOpts = sel => S.sports.map(s => '<option value="' + esc(s.id) + '"' + (sel === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('');
 /* Roster order in the Teams tab (display only): by number (default, numberless last) or by last name */
 function sortedPl(list) {
@@ -563,137 +799,137 @@ function viewTeams() {
   let ed = '';
   if (t) {
     const byName = S.ui.tsort === 'name', tags = teamTags(t);
-    const rows = sortedPl(t.players).map(p => '<div class="pl"><input inputmode="numeric" placeholder="No." value="' + esc(p.n) + '"' + (byName ? '' : ' data-rr="1"') + ' data-inp="tp" data-k="n" data-id="' + p.id + '">' +
+    const rows = sortedPl(t.players).map(p => '<div class="pl"><input inputmode="numeric" placeholder="' + tr('No.') + '" value="' + esc(p.n) + '"' + (byName ? '' : ' data-rr="1"') + ' data-inp="tp" data-k="n" data-id="' + p.id + '">' +
       '<span class="fl">' + tags.map(g => tagBtn(tags, g.code, p.f.includes(g.code), 'data-act="tpflag" data-f="' + esc(g.code) + '" data-id="' + p.id + '"')).join('') + '</span>' +
-      '<input placeholder="Name" value="' + esc(p.name) + '"' + (byName ? ' data-rr="1"' : '') + ' data-inp="tp" data-k="name" data-id="' + p.id + '">' +
-      '<input placeholder="Say as" value="' + esc(p.ph || '') + '" data-inp="tp" data-k="ph" data-id="' + p.id + '">' +
+      '<input placeholder="' + tr('Name') + '" value="' + esc(p.name) + '"' + (byName ? ' data-rr="1"' : '') + ' data-inp="tp" data-k="name" data-id="' + p.id + '">' +
+      '<input placeholder="' + tr('Say as') + '" value="' + esc(p.ph || '') + '" data-inp="tp" data-k="ph" data-id="' + p.id + '">' +
       '<button data-act="tpdel" data-id="' + p.id + '">×</button></div>').join('');
-    ed = '<div class="card"><label>Team name</label><input value="' + esc(t.name) + '" data-inp="tf" data-k="name">' +
-      '<label>Sport (defines the player tags)</label><select data-inp="tsport">' + sportOpts(sportById(t.sport).id) + '</select>' +
-      '<label>Coaches / staff</label><input value="' + esc(t.staff || '') + '" data-inp="tf" data-k="staff">' +
-      '<div class="row" style="margin-top:12px;margin-bottom:6px;justify-content:space-between"><h3 style="margin:0">Roster (' + t.players.length + ')</h3><span class="row"><span class="mute small">Sort</span>' +
-      '<button class="' + (byName ? '' : 'on') + '" data-act="tsort" data-v="num">Number</button><button class="' + (byName ? 'on' : '') + '" data-act="tsort" data-v="name">Last name</button></span></div>' + rows +
-      '<div class="row" style="margin-top:8px"><button data-act="tpadd">+ Player</button><button class="danger" data-act="tdel" title="Delete team" aria-label="Delete team">' + ico('x') + '</button></div></div>';
+    ed = '<div class="card"><label>' + tr('Team name') + '</label><input value="' + esc(t.name) + '" data-inp="tf" data-k="name">' +
+      '<label>' + tr('Sport (defines the player tags)') + '</label><select data-inp="tsport">' + sportOpts(sportById(t.sport).id) + '</select>' +
+      '<label>' + tr('Coaches / staff') + '</label><input value="' + esc(t.staff || '') + '" data-inp="tf" data-k="staff">' +
+      '<div class="row" style="margin-top:12px;margin-bottom:6px;justify-content:space-between"><h3 style="margin:0">' + tr('Roster ({n})', {n: t.players.length}) + '</h3><span class="row"><span class="mute small">' + tr('Sort') + '</span>' +
+      '<button class="' + (byName ? '' : 'on') + '" data-act="tsort" data-v="num">' + tr('Number') + '</button><button class="' + (byName ? 'on' : '') + '" data-act="tsort" data-v="name">' + tr('Last name') + '</button></span></div>' + rows +
+      '<div class="row" style="margin-top:8px"><button data-act="tpadd">' + tr('+ Player') + '</button><button class="danger" data-act="tdel" title="' + tr('Delete team') + '" aria-label="' + tr('Delete team') + '">' + ico('x') + '</button></div></div>';
   }
   /* "New team" and the import into an existing team are separate cards, so the sport choice only shows up for new teams */
-  const imp = '<div class="card"><h3>' + (t ? 'Import roster' : 'New team') + '</h3>' +
-    (t ? '' : '<label style="margin-top:0">Sport (defines the player tags)</label><select data-inp="impsport">' + sportOpts(S.ui.impSport) + '</select>') +
-    '<div class="mute small" style="margin-top:8px">Copy a table from Word or a web page and paste it here. Number, tags, name and coaches are recognised.' + (t ? '' : ' Leave empty to start with an empty team.') + '</div>' +
-    '<textarea id="imp" placeholder="Number, tags, name ..." style="min-height:120px;margin-top:8px"></textarea>' +
-    '<div class="row" style="margin-top:8px">' + (t ? '<button data-act="timp" data-m="append">Append to roster</button><button data-act="timp" data-m="replace">Replace roster</button>' : '<button class="pri" data-act="timp" data-m="new">Create team</button>') + '</div>' + impMsg + '</div>';
-  const add = '<button class="team ' + (t ? '' : 'on') + '" data-act="tsel" data-id="">New team …</button>';
-  return '<h2>Teams</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + add + list + '</div><div>' + ed + imp + '</div></div>';
+  const imp = '<div class="card"><h3>' + (t ? tr('Import roster') : tr('New team')) + '</h3>' +
+    (t ? '' : '<label style="margin-top:0">' + tr('Team name') + '</label><input id="impname" placeholder="' + tr('e.g. HC Example 1') + '" value="' + esc(impName) + '"><label>' + tr('Sport (defines the player tags)') + '</label><select data-inp="impsport">' + sportOpts(S.ui.impSport) + '</select>') +
+    '<div class="mute small" style="margin-top:8px">' + tr('Copy a table from Word or a web page and paste it here. Number, tags, name and coaches are recognised.') + (t ? '' : ' ' + tr('Leave empty to start with an empty team.')) + '</div>' +
+    '<textarea id="imp" placeholder="' + tr('Number, tags, name ...') + '" style="min-height:120px;margin-top:8px"></textarea>' +
+    '<div class="row" style="margin-top:8px">' + (t ? '<button data-act="timp" data-m="append">' + tr('Append to roster') + '</button><button data-act="timp" data-m="replace">' + tr('Replace roster') + '</button>' : '<button class="pri" data-act="timp" data-m="new">' + tr('Create team') + '</button>') + '</div>' + impMsg + '</div>';
+  const add = '<button class="team ' + (t ? '' : 'on') + '" data-act="tsel" data-id="">' + tr('New team …') + '</button>';
+  return '<h2>' + tr('Teams') + '</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + add + list + '</div><div>' + ed + imp + '</div></div>';
 }
 
-const orderTxt = o => o.map(k => INTRO_NAMES[k]).join(' → ');
+const orderTxt = o => o.map(k => tr(INTRO_NAMES[k])).join(' → ');
 const orderOpts = sel => INTRO_ORDERS.map(o => '<option value="' + o.join() + '"' + (o.join() === sel.join() ? ' selected' : '') + '>' + orderTxt(o) + '</option>').join('');
 function sportCard(s) {
   const id = esc(s.id), inp = k => 'data-inp="sp" data-id="' + id + '" data-k="' + k + '"';
   const tog = (act, on, txt, v) => '<button class="' + (on ? 'on' : '') + '" data-act="' + act + '" data-id="' + id + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + txt + '</button>';
   const base = baseMode(s), lc = s.label.toLowerCase();
   const sec = (h, body) => '<div class="card"><h3>' + h + '</h3>' + body + '</div>';
-  const cards = s.cards.map(c => '<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input style="width:120px" placeholder="Name" value="' + esc(c.name) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="name">' +
-    '<button data-act="card-col" data-id="' + id + '" data-cid="' + esc(c.id) + '" style="background:' + cardCol(c) + ';min-width:44px" title="Colour" aria-label="Colour"></button>' +
-    '<input class="grow" style="width:auto" placeholder="Seconds, e.g. 300, 600" value="' + esc(c.durs.join(', ')) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="durs">' +
-    '<input type="number" min="0" style="width:72px" title="Out at" value="' + c.outAt + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="outAt">' +
-    '<button class="danger" data-act="card-del" data-id="' + id + '" data-cid="' + esc(c.id) + '" title="Delete card" aria-label="Delete card">' + ico('x') + '</button></div>').join('');
-  const tags = s.tags.map((t, i) => '<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input style="width:72px" value="' + esc(t.code) + '" data-orig="' + esc(t.code) + '" data-inp="tag" data-id="' + id + '" data-i="' + i + '" data-k="code" placeholder="Code">' +
-    '<input class="grow" style="width:auto" value="' + esc(t.label) + '" data-inp="tag" data-id="' + id + '" data-i="' + i + '" data-k="label" placeholder="Label">' +
-    '<button data-act="tag-col" data-id="' + id + '" data-i="' + i + '" style="background:' + COLORS[t.c % COLORS.length] + ';min-width:44px" title="Colour" aria-label="Colour"></button>' +
-    '<button class="' + (t.top ? 'on' : '') + '" data-act="tag-top" data-id="' + id + '" data-i="' + i + '">Priority</button>' +
-    '<button class="danger" data-act="tag-del" data-id="' + id + '" data-i="' + i + '" title="Delete tag" aria-label="Delete tag">' + ico('x') + '</button></div>').join('');
-  return '<div class="card"><div class="row"><input class="grow" style="width:auto;font-size:18px;font-weight:700" value="' + esc(s.name) + '" ' + inp('name') + '><button class="danger" data-act="sp-del" data-id="' + id + '" title="Delete sport" aria-label="Delete sport">' + ico('x') + '</button></div></div>' +
-    sec('Periods',
-      '<label style="margin-top:0">Number of periods</label><input type="number" min="1" value="' + s.periods + '" ' + inp('periods') + '>' +
-      '<label>Period name (Half, Quarter, Set, Inning ...)</label><input value="' + esc(s.label) + '" ' + inp('label') + '>' +
-      '<label>Overtime label (OT gives OT1, OT2 ...; always available after the last ' + esc(lc) + ')</label><input value="' + esc(s.otLabel) + '" ' + inp('otLabel') + '>' +
-      '<label>Reset the Breaks checklist for every ' + esc(lc) + ' (otherwise checks stay until you reset them)</label>' + tog('sp-brk', s.brkReset !== false, s.brkReset !== false ? 'Reset per ' + esc(lc) + ': on' : 'Reset per ' + esc(lc) + ': off')) +
-    sec('Recording',
-      '<label style="margin-top:0">Scoring (Goal, Point, Run ...)</label><div class="row">' + tog('sp-scoring', s.scoring, s.scoring ? 'Tracked' : 'Off') + '<input class="grow" style="width:auto" value="' + esc(s.score) + '" ' + inp('score') + '></div>' +
-      '<label>Special ' + esc(s.score.toLowerCase()) + ' types, comma separated (e.g. Penalty corner, Home run; empty = regular only)</label><input value="' + esc(s.goalTypes.join(', ')) + '" ' + inp('goalTypes') + '>' +
-      '<label>Fouls per player</label><div class="row">' + tog('sp-fouls', s.fouls, s.fouls ? 'Tracked' : 'Off') +
-      '<input type="number" min="1" style="width:90px" value="' + s.foulLimit + '" ' + inp('foulLimit') + '><span class="mute small">fouls until out</span></div>' +
-      '<label>Timeouts per team (shown in the score bar of the Game tab)</label><div class="row">' + tog('sp-to', s.timeouts, s.timeouts ? 'Tracked' : 'Off') +
-      '<input type="number" min="0" style="width:90px" value="' + s.toLimit + '" ' + inp('toLimit') + '><span class="mute small">allowed (0 = no limit)</span>' +
-      tog('sp-toper', s.toPer, s.toPer ? 'Counted per ' + esc(lc) : 'Counted per game') + '</div>' +
-      '<label>Primary record type (the Game tab starts in it and returns to it after each entry)</label><div class="row">' +
+  const cards = s.cards.map(c => '<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input style="width:120px" placeholder="' + tr('Name') + '" value="' + esc(c.name) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="name">' +
+    '<button data-act="card-col" data-id="' + id + '" data-cid="' + esc(c.id) + '" style="background:' + cardCol(c) + ';min-width:44px" title="' + tr('Colour') + '" aria-label="' + tr('Colour') + '"></button>' +
+    '<input class="grow" style="width:auto" placeholder="' + tr('Seconds, e.g. 300, 600') + '" value="' + esc(c.durs.join(', ')) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="durs">' +
+    '<input type="number" min="0" style="width:72px" title="' + tr('Out at') + '" value="' + c.outAt + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="outAt">' +
+    '<button class="danger" data-act="card-del" data-id="' + id + '" data-cid="' + esc(c.id) + '" title="' + tr('Delete card') + '" aria-label="' + tr('Delete card') + '">' + ico('x') + '</button></div>').join('');
+  const tags = s.tags.map((t, i) => '<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input style="width:72px" value="' + esc(t.code) + '" data-orig="' + esc(t.code) + '" data-inp="tag" data-id="' + id + '" data-i="' + i + '" data-k="code" placeholder="' + tr('Code') + '">' +
+    '<input class="grow" style="width:auto" value="' + esc(t.label) + '" data-inp="tag" data-id="' + id + '" data-i="' + i + '" data-k="label" placeholder="' + tr('Label') + '">' +
+    '<button data-act="tag-col" data-id="' + id + '" data-i="' + i + '" style="background:' + COLORS[t.c % COLORS.length] + ';min-width:44px" title="' + tr('Colour') + '" aria-label="' + tr('Colour') + '"></button>' +
+    '<button class="' + (t.top ? 'on' : '') + '" data-act="tag-top" data-id="' + id + '" data-i="' + i + '">' + tr('Priority') + '</button>' +
+    '<button class="danger" data-act="tag-del" data-id="' + id + '" data-i="' + i + '" title="' + tr('Delete tag') + '" aria-label="' + tr('Delete tag') + '">' + ico('x') + '</button></div>').join('');
+  return '<div class="card"><div class="row"><input class="grow" style="width:auto;font-size:18px;font-weight:700" value="' + esc(s.name) + '" ' + inp('name') + '><button class="danger" data-act="sp-del" data-id="' + id + '" title="' + tr('Delete sport') + '" aria-label="' + tr('Delete sport') + '">' + ico('x') + '</button></div></div>' +
+    sec(tr('Periods'),
+      '<label style="margin-top:0">' + tr('Number of periods') + '</label><input type="number" min="1" value="' + s.periods + '" ' + inp('periods') + '>' +
+      '<label>' + tr('Period name (Half, Quarter, Set, Inning ...)') + '</label><input value="' + esc(s.label) + '" ' + inp('label') + '>' +
+      '<label>' + tr('Overtime label (OT gives OT1, OT2 ...; always available after the last {p})', {p: esc(lc)}) + '</label><input value="' + esc(s.otLabel) + '" ' + inp('otLabel') + '>' +
+      '<label>' + tr('Reset the Breaks checklist for every {p} (otherwise checks stay until you reset them)', {p: esc(lc)}) + '</label>' + tog('sp-brk', s.brkReset !== false, tr(s.brkReset !== false ? 'Reset per {p}: on' : 'Reset per {p}: off', {p: esc(lc)}))) +
+    sec(tr('Recording'),
+      '<label style="margin-top:0">' + tr('Scoring (Goal, Point, Run ...)') + '</label><div class="row">' + tog('sp-scoring', s.scoring, s.scoring ? tr('Tracked') : tr('Off')) + '<input class="grow" style="width:auto" value="' + esc(s.score) + '" ' + inp('score') + '></div>' +
+      '<label>' + tr('Special {score} types, comma separated (e.g. Penalty corner, Home run; empty = regular only)', {score: esc(s.score.toLowerCase())}) + '</label><input value="' + esc(s.goalTypes.join(', ')) + '" ' + inp('goalTypes') + '>' +
+      '<label>' + tr('Fouls per player') + '</label><div class="row">' + tog('sp-fouls', s.fouls, s.fouls ? tr('Tracked') : tr('Off')) +
+      '<input type="number" min="1" style="width:90px" value="' + s.foulLimit + '" ' + inp('foulLimit') + '><span class="mute small">' + tr('fouls until out') + '</span></div>' +
+      '<label>' + tr('Timeouts per team (shown in the score bar of the Game tab)') + '</label><div class="row">' + tog('sp-to', s.timeouts, s.timeouts ? tr('Tracked') : tr('Off')) +
+      '<input type="number" min="0" style="width:90px" value="' + s.toLimit + '" ' + inp('toLimit') + '><span class="mute small">' + tr('allowed (0 = no limit)') + '</span>' +
+      tog('sp-toper', s.toPer, s.toPer ? tr('Counted per {p}', {p: esc(lc)}) : tr('Counted per game')) + '</div>' +
+      '<label>' + tr('Primary record type (the Game tab starts in it and returns to it after each entry)') + '</label><div class="row">' +
       '<button class="' + (base === 'goal' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="score"' + (s.scoring ? '' : ' disabled') + '>' + esc(s.score) + '</button>' +
-      '<button class="' + (base === 'foul' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="foul"' + (s.fouls ? '' : ' disabled') + '>Foul</button></div>' +
-      '<label>Stay in the selected mode after each entry (otherwise it switches back to the primary record type)</label>' + tog('sp-keep', s.keep, s.keep ? 'Keep mode: on' : 'Keep mode: off')) +
-    sec('Penalty cards',
-      '<div class="mute small" style="margin-bottom:8px">Name, colour, suspension in seconds (comma separated for several options, empty = no suspension), out at (0 = never, 1 = red card, 2 = second card ...)</div>' + cards +
-      '<button data-act="card-add" data-id="' + id + '">+ Card</button>') +
-    sec('Game clock',
-      '<div class="mute small" style="margin-bottom:8px">Optional: record the scoreboard time with a penalty and show when it ends. Direction can be changed per game.</div><div class="row">' + tog('sp-gclk', s.gclk !== 'off', GCLK_TXT[s.gclk]) +
-      '<input type="number" min="0" style="width:80px" value="' + s.perMin + '" ' + inp('perMin') + '><span class="mute small">min per ' + esc(lc) + ' (0 = unknown)</span></div>') +
-    sec('Intro',
-      '<div class="mute small" style="margin-bottom:8px">Order after Pre-game and position of the coaches within a team. Both can be changed per game in the Intro tab.</div><div class="row">' +
-      '<select style="width:auto" data-inp="sporder" data-id="' + id + '">' + orderOpts(s.introOrder) + '</select>' + tog('sp-coach', s.coachFirst, s.coachFirst ? 'Coaches: before players' : 'Coaches: after players') + '</div>') +
-    sec('Player tags',
-      '<div class="mute small" style="margin-bottom:8px">Short codes shown next to a player, also recognised by the roster import. Priority tags are listed first in lineups.</div>' + tags +
-      '<button data-act="tag-add" data-id="' + id + '">+ Tag</button>');
+      '<button class="' + (base === 'foul' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="foul"' + (s.fouls ? '' : ' disabled') + '>' + tr('Foul') + '</button></div>' +
+      '<label>' + tr('Stay in the selected mode after each entry (otherwise it switches back to the primary record type)') + '</label>' + tog('sp-keep', s.keep, s.keep ? tr('Keep mode: on') : tr('Keep mode: off'))) +
+    sec(tr('Penalty cards'),
+      '<div class="mute small" style="margin-bottom:8px">' + tr('Name, colour, suspension in seconds (comma separated for several options, empty = no suspension), out at (0 = never, 1 = red card, 2 = second card ...)') + '</div>' + cards +
+      '<button data-act="card-add" data-id="' + id + '">' + tr('+ Card') + '</button>') +
+    sec(tr('Game clock'),
+      '<div class="mute small" style="margin-bottom:8px">' + tr('Optional: record the scoreboard time with a penalty and show when it ends. Direction can be changed per game.') + '</div><div class="row">' + tog('sp-gclk', s.gclk !== 'off', tr(GCLK_TXT[s.gclk])) +
+      '<input type="number" min="0" style="width:80px" value="' + s.perMin + '" ' + inp('perMin') + '><span class="mute small">' + tr('min per {p} (0 = unknown)', {p: esc(lc)}) + '</span></div>') +
+    sec(tr('Intro'),
+      '<div class="mute small" style="margin-bottom:8px">' + tr('Order after Pre-game and position of the coaches within a team. Both can be changed per game in the Intro tab.') + '</div><div class="row">' +
+      '<select style="width:auto" data-inp="sporder" data-id="' + id + '">' + orderOpts(s.introOrder) + '</select>' + tog('sp-coach', s.coachFirst, s.coachFirst ? tr('Coaches: before players') : tr('Coaches: after players')) + '</div>') +
+    sec(tr('Player tags'),
+      '<div class="mute small" style="margin-bottom:8px">' + tr('Short codes shown next to a player, also recognised by the roster import. Priority tags are listed first in lineups.') + '</div>' + tags +
+      '<button data-act="tag-add" data-id="' + id + '">' + tr('+ Tag') + '</button>');
 }
 function viewSettings() {
   const cur = sportById(S.ui.setSport);
   const list = S.sports.map(x => '<button class="team ' + (x.id === cur.id ? 'on' : '') + '" data-act="setsel" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('');
-  return '<h2>Settings</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + list + '<button class="team" data-act="sp-add">+ Sport</button></div><div>' +
-    '<div class="mute small" style="margin-bottom:10px">Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.</div>' + sportCard(cur) + '</div></div>';
+  return '<h2>' + tr('Settings') + '</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + list + '<button class="team" data-act="sp-add">' + tr('+ Sport') + '</button></div><div>' +
+    '<div class="mute small" style="margin-bottom:10px">' + tr('Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.') + '</div>' + sportCard(cur) + '</div></div>';
 }
 
 /* Completeness check for the check-in. Only a warning, it never blocks anything (things may be missing on purpose). */
 function ciIssues(g) {
   const out = [];
-  if (!refs(g).length) out.push({k: 'ref', t: 'No officials entered'});
+  if (!refs(g).length) out.push({k: 'ref', t: tr('No officials entered')});
   ['away', 'home'].forEach(sd => {
     const L = g.roster[sd], on = L.filter(e => e.on), nm = g[sd].name;
-    if (!String(g[sd].staff || '').trim()) out.push({k: sd, t: 'No coaches entered'});
-    if (!on.length) { out.push({k: sd, t: 'Nobody checked in for ' + nm}); return; }
+    if (!String(g[sd].staff || '').trim()) out.push({k: sd, t: tr('No coaches entered')});
+    if (!on.length) { out.push({k: sd, t: tr('Nobody checked in for {name}', {name: nm})}); return; }
     const nn = on.filter(e => !String(e.n).trim()).length, dups = dupSet(L);
-    if (nn) out.push({k: sd, t: nn + ' checked in without number'});
-    if (dups.size) out.push({k: sd, t: 'Duplicate number ' + [...dups].join(', ')});
+    if (nn) out.push({k: sd, t: tr('{n} checked in without number', {n: nn})});
+    if (dups.size) out.push({k: sd, t: tr('Duplicate number {list}', {list: [...dups].join(', ')})});
   });
   return out;
 }
 function ciSide(g, side) {
   const L = g.roster[side], tags = gameTags(g), dups = dupSet(L), on = L.filter(e => e.on).length;
   const rows = L.map(e => '<div class="ci ' + (e.on ? '' : 'off') + '"><button class="chk ' + (e.on ? 'on' : '') + '" data-act="ci-on" data-side="' + side + '" data-id="' + e.id + '">' + (e.on ? '✓' : '') + '</button>' +
-    '<input class="' + (e.on && dups.has(e.n) ? 'dup' : '') + '" inputmode="numeric" placeholder="No." value="' + esc(e.n) + '" data-inp="ci-f" data-rr="1" data-k="n" data-side="' + side + '" data-id="' + e.id + '">' +
+    '<input class="' + (e.on && dups.has(e.n) ? 'dup' : '') + '" inputmode="numeric" placeholder="' + tr('No.') + '" value="' + esc(e.n) + '" data-inp="ci-f" data-rr="1" data-k="n" data-side="' + side + '" data-id="' + e.id + '">' +
     '<span class="fl">' + tags.map(t => tagBtn(tags, t.code, e.f.includes(t.code), 'data-act="ci-flag" data-f="' + esc(t.code) + '" data-side="' + side + '" data-id="' + e.id + '"')).join('') + '</span>' +
-    '<input placeholder="Name" value="' + esc(e.name) + '" data-inp="ci-f" data-k="name" data-side="' + side + '" data-id="' + e.id + '">' +
-    '<input placeholder="Say as" value="' + esc(e.ph || '') + '" data-inp="ci-f" data-k="ph" data-side="' + side + '" data-id="' + e.id + '">' +
+    '<input placeholder="' + tr('Name') + '" value="' + esc(e.name) + '" data-inp="ci-f" data-k="name" data-side="' + side + '" data-id="' + e.id + '">' +
+    '<input placeholder="' + tr('Say as') + '" value="' + esc(e.ph || '') + '" data-inp="ci-f" data-k="ph" data-side="' + side + '" data-id="' + e.id + '">' +
     '<button data-act="ci-del" data-side="' + side + '" data-id="' + e.id + '">×</button></div>').join('');
-  return '<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="color:var(--' + side + ');margin:0">' + (side === 'home' ? 'Home' : 'Away') + ': ' + esc(g[side].name) + ' <span class="mute small">' + on + ' of ' + L.length + ' present</span></h3>' +
-    (L.length ? '<button data-act="ci-all" data-side="' + side + '" data-v="' + (on < L.length ? '1' : '0') + '">' + (on < L.length ? 'Activate all' : 'Deactivate all') + '</button>' : '') + '</div>' +
-    '<label>Coaches / staff</label><input value="' + esc(g[side].staff) + '" data-inp="gs" data-side="' + side + '">' +
+  return '<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="color:var(--' + side + ');margin:0">' + (side === 'home' ? tr('Home') : tr('Away')) + ': ' + esc(g[side].name) + ' <span class="mute small">' + tr('{on} of {n} present', {on: on, n: L.length}) + '</span></h3>' +
+    (L.length ? '<button data-act="ci-all" data-side="' + side + '" data-v="' + (on < L.length ? '1' : '0') + '">' + (on < L.length ? tr('Activate all') : tr('Deactivate all')) + '</button>' : '') + '</div>' +
+    '<label>' + tr('Coaches / staff') + '</label><input value="' + esc(g[side].staff) + '" data-inp="gs" data-side="' + side + '">' +
     '<div style="margin-top:8px">' + rows + '</div>' +
-    '<div class="row" style="margin-top:8px"><button data-act="ci-add" data-side="' + side + '">+ Player</button><button data-act="ci-sort" data-side="' + side + '">Sort by number</button><button data-act="ci-save" data-side="' + side + '">Save numbers to team</button></div></div>';
+    '<div class="row" style="margin-top:8px"><button data-act="ci-add" data-side="' + side + '">' + tr('+ Player') + '</button><button data-act="ci-sort" data-side="' + side + '">' + tr('Sort by number') + '</button><button data-act="ci-save" data-side="' + side + '">' + tr('Save numbers to team') + '</button></div></div>';
 }
 function viewCheckin() {
   const g = cur(), issues = ciIssues(g), side = ['ref', 'away', 'home'].includes(S.ui.ci) ? S.ui.ci : 'ref';
   const bad = k => issues.some(i => i.k === k);
   const item = (k, label, sub) => '<button class="team ' + (side === k ? 'on' : '') + (bad(k) ? ' warn' : '') + '" data-act="ciside" data-side="' + k + '">' + (bad(k) ? '<span class="wi">⚠</span>' : '') + label + ' <span class="mute small">' + sub + '</span></button>';
   const cnt = sd => g.roster[sd].filter(e => e.on).length + '/' + g.roster[sd].length;
-  const list = item('ref', 'Officials', '(' + refs(g).length + ')') + item('away', 'Away: ' + esc(g.away.name), '(' + cnt('away') + ')') + item('home', 'Home: ' + esc(g.home.name), '(' + cnt('home') + ')');
-  const msgs = issues.filter(i => i.k === side).map(i => '<div class="warnbox">⚠ ' + esc(i.t) + '. This is only a hint, you can continue anyway.</div>').join('');
+  const list = item('ref', tr('Officials'), '(' + refs(g).length + ')') + item('away', tr('Away') + ': ' + esc(g.away.name), '(' + cnt('away') + ')') + item('home', tr('Home') + ': ' + esc(g.home.name), '(' + cnt('home') + ')');
+  const msgs = issues.filter(i => i.k === side).map(i => '<div class="warnbox">⚠ ' + esc(i.t) + '. ' + tr('This is only a hint, you can continue anyway.') + '</div>').join('');
   const body = side === 'ref'
-    ? '<div class="card"><label style="margin-top:0">Officials / referees (comma separated)</label><input value="' + esc(g.ref) + '" data-inp="g" data-k="ref" data-rr="1"></div>'
+    ? '<div class="card"><label style="margin-top:0">' + tr('Officials / referees (comma separated)') + '</label><input value="' + esc(g.ref) + '" data-inp="g" data-k="ref" data-rr="1"></div>'
     : ciSide(g, side);
   const other = issues.filter(i => i.k !== side).length;
-  return '<h2>Check-in</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + list + '</div><div>' + msgs +
-    (other ? '<div class="mute small" style="margin-bottom:8px">⚠ ' + other + ' more hint' + (other > 1 ? 's' : '') + ' on the other tabs.</div>' : '') + body + '</div></div>';
+  return '<h2>' + tr('Check-in') + '</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + list + '</div><div>' + msgs +
+    (other ? '<div class="mute small" style="margin-bottom:8px">⚠ ' + tr(other > 1 ? '{n} more hints on the other tabs.' : '{n} more hint on the other tabs.', {n: other}) + '</div>' : '') + body + '</div></div>';
 }
 
 function viewPlan() {
   const g = cur(), ph = PH.some(x => x[0] === S.ui.pl) ? S.ui.pl : 'pre';
-  const sec = ([k, n]) => '<div class="card"><h3>' + n + '</h3>' + g.plan[k].map((it, i) => '<div class="pi"><div class="row"><input class="grow" style="width:auto" placeholder="Title" value="' + esc(it.t) + '" data-inp="pi" data-ph="' + k + '" data-id="' + it.id + '" data-k="t">' +
+  const sec = ([k, n]) => '<div class="card"><h3>' + tr(n) + '</h3>' + g.plan[k].map((it, i) => '<div class="pi"><div class="row"><input class="grow" style="width:auto" placeholder="' + tr('Title') + '" value="' + esc(it.t) + '" data-inp="pi" data-ph="' + k + '" data-id="' + it.id + '" data-k="t">' +
     '<button data-act="p-up" data-ph="' + k + '" data-id="' + it.id + '"' + (i === 0 ? ' disabled' : '') + '>↑</button><button data-act="p-down" data-ph="' + k + '" data-id="' + it.id + '"' + (i === g.plan[k].length - 1 ? ' disabled' : '') + '>↓</button>' +
     '<button class="danger" data-act="p-del" data-ph="' + k + '" data-id="' + it.id + '">×</button></div>' +
-    '<textarea placeholder="Details: sponsor text, standings, notes ..." data-auto="1" data-inp="pi" data-ph="' + k + '" data-id="' + it.id + '" data-k="d">' + esc(it.d) + '</textarea></div>').join('') +
-    '<button data-act="p-add" data-ph="' + k + '" style="margin-top:8px">+ Add item</button></div>';
-  return '<h2>Schedule</h2><div class="mute small" style="margin-bottom:10px">Your script for this game. Items and their details show up as a checklist: Pre-game in the Intro tab, Breaks and Post-game in the Game tab. ' + (spOf(g).brkReset !== false ? 'Breaks are checked off separately for every ' + esc(spOf(g).label.toLowerCase()) + '.' : 'Breaks checks carry over between periods; reset them in the Game tab.') + '</div>' +
-    '<div class="grid2" style="grid-template-columns:260px 1fr"><div>' + PH.map(([k, n]) => '<button class="team ' + (ph === k ? 'on' : '') + '" data-act="plside" data-p="' + k + '">' + n + ' <span class="mute small">(' + g.plan[k].length + ')</span></button>').join('') +
+    '<textarea placeholder="' + tr('Details: sponsor text, standings, notes ...') + '" data-auto="1" data-inp="pi" data-ph="' + k + '" data-id="' + it.id + '" data-k="d">' + esc(it.d) + '</textarea></div>').join('') +
+    '<button data-act="p-add" data-ph="' + k + '" style="margin-top:8px">' + tr('+ Add item') + '</button></div>';
+  return '<h2>' + tr('Schedule') + '</h2><div class="mute small" style="margin-bottom:10px">' + tr('Your script for this game. Items and their details show up as a checklist: Pre-game in the Intro tab, Breaks and Post-game in the Game tab.') + ' ' + (spOf(g).brkReset !== false ? tr('Breaks are checked off separately for every {p}.', {p: esc(spOf(g).label.toLowerCase())}) : tr('Breaks checks carry over between periods; reset them in the Game tab.')) + '</div>' +
+    '<div class="grid2" style="grid-template-columns:260px 1fr"><div>' + PH.map(([k, n]) => '<button class="team ' + (ph === k ? 'on' : '') + '" data-act="plside" data-p="' + k + '">' + tr(n) + ' <span class="mute small">(' + g.plan[k].length + ')</span></button>').join('') +
     '</div><div>' + sec(PH.find(x => x[0] === ph)) +
-    '<div class="card"><button data-act="p-tpl">Save as template for ' + esc(spOf(g).name) + '</button><div class="mute small" style="margin-top:6px">New ' + esc(spOf(g).name) + ' games start with this schedule (all three parts).</div></div></div></div>';
+    '<div class="card"><button data-act="p-tpl">' + tr('Save as template for {sport}', {sport: esc(spOf(g).name)}) + '</button><div class="mute small" style="margin-top:6px">' + tr('New {sport} games start with this schedule (all three parts).', {sport: esc(spOf(g).name)}) + '</div></div></div></div>';
 }
 
 const staffList = (g, side) => String(g[side].staff || '').split(/[,\/\n]+/).map(x => x.trim()).filter(Boolean);
@@ -707,28 +943,28 @@ function introIds(g, side) {
 function viewIntro() {
   const g = cur(), side = S.ui.side;
   const sp = spOf(g), tab = (k, t) => '<button class="' + (side === k ? 'on' : '') + '" data-act="iside" data-side="' + k + '">' + t + '</button>';
-  const tabName = {ref: 'Officials', away: 'Away: ' + esc(g.away.name), home: 'Home: ' + esc(g.home.name)};
-  const tabs = '<div class="row" style="margin-bottom:10px">' + tab('pre', 'Pre-game') + sp.introOrder.map(k => tab(k, tabName[k])).join('') + '<span class="grow"></span>' +
-    (side !== 'ref' && side !== 'pre' ? '<button class="' + (sp.coachFirst ? 'on' : '') + '" data-act="coachfirst">Coaches first</button>' : '') +
-    (side === 'pre' || side === 'ref' ? '' : '<button class="' + (S.ui.prio ? 'on' : '') + '" data-act="prio">Priority tags first</button>') +
-    '<button data-act="nextside" title="Position of the Announce next button" aria-label="Position of the Announce next button">Button: ' + (S.ui.nextLeft ? 'left' : 'right') + '</button>' +
-    '<select style="width:auto" data-inp="gorder" title="Intro order" aria-label="Intro order">' + orderOpts(sp.introOrder) + '</select>' +
-    '<button data-act="annreset" title="Reset checks" aria-label="Reset checks">' + ico('reset') + '</button></div>';
+  const tabName = {ref: tr('Officials'), away: tr('Away') + ': ' + esc(g.away.name), home: tr('Home') + ': ' + esc(g.home.name)};
+  const tabs = '<div class="row" style="margin-bottom:10px">' + tab('pre', tr('Pre-game')) + sp.introOrder.map(k => tab(k, tabName[k])).join('') + '<span class="grow"></span>' +
+    (side !== 'ref' && side !== 'pre' ? '<button class="' + (sp.coachFirst ? 'on' : '') + '" data-act="coachfirst">' + tr('Coaches first') + '</button>' : '') +
+    (side === 'pre' || side === 'ref' ? '' : '<button class="' + (S.ui.prio ? 'on' : '') + '" data-act="prio">' + tr('Priority tags first') + '</button>') +
+    '<button data-act="nextside" title="' + tr('Position of the Announce next button') + '" aria-label="' + tr('Position of the Announce next button') + '">' + tr('Button: ') + (S.ui.nextLeft ? tr('left') : tr('right')) + '</button>' +
+    '<select style="width:auto" data-inp="gorder" title="' + tr('Intro order') + '" aria-label="' + tr('Intro order') + '">' + orderOpts(sp.introOrder) + '</select>' +
+    '<button data-act="annreset" title="' + tr('Reset checks') + '" aria-label="' + tr('Reset checks') + '">' + ico('reset') + '</button></div>';
   if (side === 'pre') {
-    return tabs + preItems(g).map(i => '<button class="intro ' + (g.ann['pre:' + i.id] ? 'done' : '') + '" data-act="ann" data-id="pre:' + i.id + '"><span><span class="nm">' + esc(i.t || '(untitled)') + '</span>' + (i.d ? '<div class="dt">' + esc(i.d) + '</div>' : '') + '</span></button>').join('') +
-      '<div class="row"><button data-act="view" data-v="plan" title="Edit schedule" aria-label="Edit schedule">' + ico('edit') + '</button></div>';
+    return tabs + preItems(g).map(i => '<button class="intro ' + (g.ann['pre:' + i.id] ? 'done' : '') + '" data-act="ann" data-id="pre:' + i.id + '"><span><span class="nm">' + esc(i.t || tr('(untitled)')) + '</span>' + (i.d ? '<div class="dt">' + esc(i.d) + '</div>' : '') + '</span></button>').join('') +
+      '<div class="row"><button data-act="view" data-v="plan" title="' + tr('Edit schedule') + '" aria-label="' + tr('Edit schedule') + '">' + ico('edit') + '</button></div>';
   }
   if (side === 'ref') {
     const R = refs(g);
     return tabs + (R.map((n, i) => '<button class="intro ' + (g.ann['ref:' + i] ? 'done' : '') + '" data-act="ann" data-id="ref:' + i + '"><span class="nm">' + esc(n) + '</span></button>').join('') ||
-      '<div class="mute">No officials entered yet (Check-in tab).</div>');
+      '<div class="mute">' + tr('No officials entered yet (Check-in tab).') + '</div>');
   }
   const tags = gameTags(g), L = ordered(g.roster[side].filter(e => e.on), tags);
   /* tags come first, right before the number ("captain with the 11"); the tag column has a fixed width so the numbers line up */
   const tw = Math.max(0, ...L.map(e => shownF(tags, e.f).length)), tgs = html => tw ? '<span class="tgs" style="min-width:' + (tw * 50 + (tw - 1) * 6) + 'px">' + html + '</span>' : '';
-  const coaches = staffList(g, side).map((n, i) => '<button class="intro ' + (g.ann['coach:' + side + ':' + i] ? 'done' : '') + '" data-act="ann" data-id="coach:' + side + ':' + i + '">' + tgs('') + '<span class="n" style="font-size:22px;color:var(--mute)">Coach</span><span class="nm">' + esc(n) + '</span></button>').join('');
+  const coaches = staffList(g, side).map((n, i) => '<button class="intro ' + (g.ann['coach:' + side + ':' + i] ? 'done' : '') + '" data-act="ann" data-id="coach:' + side + ':' + i + '">' + tgs('') + '<span class="n" style="font-size:22px;color:var(--mute)">' + tr('Coach') + '</span><span class="nm">' + esc(n) + '</span></button>').join('');
   const rows = L.map(e => '<button class="intro ' + (g.ann[e.id] ? 'done' : '') + '" data-act="ann" data-id="' + e.id + '">' + tgs(shownF(tags, e.f).map(c => badge(tags, c)).join('')) + '<span class="n">' + esc(e.n || '–') + '</span><span><span class="nm">' + esc(e.name) + '</span>' +
-    (e.ph ? '<div class="ph">' + esc(e.ph) + '</div>' : '') + '</span></button>').join('') || '<div class="mute">No players marked as present.</div>';
+    (e.ph ? '<div class="ph">' + esc(e.ph) + '</div>' : '') + '</span></button>').join('') || '<div class="mute">' + tr('No players marked as present.') + '</div>';
   return tabs + (sp.coachFirst ? coaches + rows : rows + coaches);
 }
 
@@ -736,7 +972,7 @@ function score(g, side) { return g.ev.filter(e => e.t === 'goal' && e.s === side
 const cnt = (g, id, t) => g.ev.filter(e => e.t === t && e.e === id).length;
 function who(g, ev) {
   if (ev.t === 'to') return g[ev.s].name;
-  if (ev.e === '?') return 'Unknown';
+  if (ev.e === '?') return tr('Unknown');
   const e = g.roster[ev.s].find(x => x.id === ev.e);
   return e ? ((e.n ? '#' + e.n + ' ' : '') + e.name) : '?';
 }
@@ -749,18 +985,18 @@ function tmClass(t) { if (t.st === 'done') return 'done'; if (t.st === 'wait') r
 function gtLine(t) {
   const g = cur(), sp = g && spOf(g); if (!sp) return '';
   if (t.gs != null) return '<div class="gt"' + (sp.gclk !== 'off' ? ' data-act="tm-gt" data-id="' + t.id + '"' : '') + '>' + fmtG(t.gs) + ' → <b>' + esc(t.gp != null ? gEndTxt(sp, t.gq, t.ge, t.gp) : '') + '</b></div>';
-  return sp.gclk !== 'off' && t.st !== 'done' ? '<div class="gt"><button data-act="tm-gt" data-id="' + t.id + '" style="min-height:32px;padding:0 8px">⏱ Game time</button></div>' : '';
+  return sp.gclk !== 'off' && t.st !== 'done' ? '<div class="gt"><button data-act="tm-gt" data-id="' + t.id + '" style="min-height:32px;padding:0 8px">⏱ ' + tr('Game time') + '</button></div>' : '';
 }
 function tmLabel(t) {
   return '<b>' + (t.side === 'home' ? 'H' : 'A') + ' ' + esc(t.label) + '</b>' + (t.cn ? ' <span class="small mute">' + esc(t.cn) + '</span>' : '') + gtLine(t) +
-    (t.st === 'done' ? '<div class="small" style="color:#ffd0d2;font-weight:700">Announce return!</div>' : t.st === 'wait' ? '<div class="small" style="color:var(--acc);font-weight:700">' + (t.paused ? 'Paused at end of period, restart manually' : 'Waiting for restart') + '</div>' : '');
+    (t.st === 'done' ? '<div class="small" style="color:#ffd0d2;font-weight:700">' + tr('Announce return!') + '</div>' : t.st === 'wait' ? '<div class="small" style="color:var(--acc);font-weight:700">' + (t.paused ? tr('Paused at end of period, restart manually') : tr('Waiting for restart')) + '</div>' : '');
 }
 function tmBtns(t) {
-  return t.st === 'wait' ? '<button class="pri" data-act="tm-start" data-id="' + t.id + '">Start</button><button data-act="tmx" data-id="' + t.id + '">×</button>'
-    : '<button data-act="tmx" data-id="' + t.id + '">' + (t.st === 'done' ? 'OK' : '×') + '</button>';
+  return t.st === 'wait' ? '<button class="pri" data-act="tm-start" data-id="' + t.id + '">' + tr('Start') + '</button><button data-act="tmx" data-id="' + t.id + '">×</button>'
+    : '<button data-act="tmx" data-id="' + t.id + '">' + (t.st === 'done' ? tr('OK') : '×') + '</button>';
 }
 function timersHtml(g) {
-  return g.tm.map(t => '<div class="tm ' + tmClass(t) + '" data-tid="' + t.id + '"><div>' + tmLabel(t) + '</div><div class="tt">' + fmtT(t.rem) + '</div><div class="row tmb" style="flex-wrap:nowrap">' + tmBtns(t) + '</div></div>').join('') || '<div class="mute small">No active penalties</div>';
+  return g.tm.map(t => '<div class="tm ' + tmClass(t) + '" data-tid="' + t.id + '"><div>' + tmLabel(t) + '</div><div class="tt">' + fmtT(t.rem) + '</div><div class="row tmb" style="flex-wrap:nowrap">' + tmBtns(t) + '</div></div>').join('') || '<div class="mute small">' + tr('No active penalties') + '</div>';
 }
 function pcard(g, side, e, sp) {
   const tags = gameTags(g);
@@ -770,8 +1006,8 @@ function pcard(g, side, e, sp) {
   const legacy = g.ev.filter(x => x.t === 'pen' && x.e === e.id && !cardOf(sp, x.c)).length;
   return '<button class="pc ' + side + (why ? ' out' : fw ? ' fw' : '') + '" data-act="tap" data-side="' + side + '" data-id="' + e.id + '"><span class="n">' + esc(e.n || '–') + '</span><span class="nm">' + esc(e.name) +
     '<span class="bd">' + shownF(tags, e.f).map(c => badge(tags, c) + ' ').join('') +
-    (goals ? '<span class="pill p-g">' + esc(sp.score) + ' ' + goals + '</span>' : '') + (fouls ? '<span class="pill p-f">Foul ' + fouls + (foulOut ? ' OUT' : '') + '</span>' : '') + cp +
-    (legacy ? '<span class="pill p-p">Pen ' + legacy + '</span>' : '') + (why && !foulOut ? '<span class="pill p-p">OUT</span>' : '') + '</span></span></button>';
+    (goals ? '<span class="pill p-g">' + esc(sp.score) + ' ' + goals + '</span>' : '') + (fouls ? '<span class="pill p-f">' + tr('Foul') + ' ' + fouls + (foulOut ? ' ' + tr('OUT') : '') + '</span>' : '') + cp +
+    (legacy ? '<span class="pill p-p">' + tr('Pen') + ' ' + legacy + '</span>' : '') + (why && !foulOut ? '<span class="pill p-p">' + tr('OUT') + '</span>' : '') + '</span></span></button>';
 }
 /* Per event: running score after a goal, running foul count of the player, running card count of the player */
 function toCount(g, sp, side, upTo) {
@@ -791,24 +1027,24 @@ function evInfo(g, sp) {
 /* Event text: what happened plus the detail in brackets (score, foul number, card) */
 function evText(sp, e, n) {
   if (e.t === 'goal') return esc(sp.score) + (e.k ? ' · ' + esc(e.k) : '') + ' (' + n + ')';
-  if (e.t === 'to') return 'Timeout (' + n + (sp.toLimit ? '/' + sp.toLimit : '') + ')';
-  if (e.t === 'foul') return 'Foul (' + n + '/' + sp.foulLimit + (n >= sp.foulLimit ? ' OUT' : '') + ')';
+  if (e.t === 'to') return tr('Timeout') + ' (' + n + (sp.toLimit ? '/' + sp.toLimit : '') + ')';
+  if (e.t === 'foul') return tr('Foul') + ' (' + n + '/' + sp.foulLimit + (n >= sp.foulLimit ? ' ' + tr('OUT') : '') + ')';
   const c = cardOf(sp, e.c), bits = [];
   if (c || e.cn) bits.push(esc(c ? c.name : e.cn));
   if (e.d) bits.push(fmtDur(e.d));
   if (e.gt != null) bits.push(esc(gtSum(sp, e)));
-  if (c && c.outAt > 0 && n >= c.outAt) bits.push('OUT');
-  return 'Penalty' + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+  if (c && c.outAt > 0 && n >= c.outAt) bits.push(tr('OUT'));
+  return tr('Penalty') + (bits.length ? ' (' + bits.join(', ') + ')' : '');
 }
 const rKey = (g, ph, id) => ph + (ph === 'brk' && spOf(g).brkReset !== false ? g.per : '') + '|' + id;
 function rbPanel(g) {
   const ph = S.ui.phase === 'post' ? 'post' : 'brk', items = g.plan[ph], sp = spOf(g);
   const done = items.filter(i => g.chk[rKey(g, ph, i.id)]).length;
-  return '<div class="card"><div class="tabs">' + PH.filter(p => p[0] !== 'pre').map(p => '<button class="' + (ph === p[0] ? 'on' : '') + '" data-act="phase" data-p="' + p[0] + '">' + p[1] + '</button>').join('') +
-    '<button data-act="rreset" style="flex:none;width:44px" title="Reset checks" aria-label="Reset checks">' + ico('reset') + '</button></div>' +
-    '<div class="mute small" style="margin-bottom:8px">' + done + ' of ' + items.length + ' announced' + (ph === 'brk' ? ' · after ' + esc(g.per <= sp.periods ? sp.label.toLowerCase() + ' ' + g.per : sp.otLabel + (g.per - sp.periods)) : '') + '</div>' +
-    items.map(i => { const d = g.chk[rKey(g, ph, i.id)]; return '<div class="ritem ' + (d ? 'done' : '') + '" data-act="rchk" data-id="' + i.id + '"><span class="badge">' + (d ? '✓' : '') + '</span><div><div class="rt">' + esc(i.t || '(untitled)') + '</div>' + (i.d ? '<div class="rd">' + esc(i.d) + '</div>' : '') + '</div></div>'; }).join('') +
-    '<div class="row" style="margin-top:8px"><input id="qa" class="grow" style="width:auto" placeholder="Add item ..."><button data-act="p-qadd" title="Add item" aria-label="Add item">' + ico('plus') + '</button></div></div>';
+  return '<div class="card"><div class="tabs">' + PH.filter(p => p[0] !== 'pre').map(p => '<button class="' + (ph === p[0] ? 'on' : '') + '" data-act="phase" data-p="' + p[0] + '">' + tr(p[1]) + '</button>').join('') +
+    '<button data-act="rreset" style="flex:none;width:44px" title="' + tr('Reset checks') + '" aria-label="' + tr('Reset checks') + '">' + ico('reset') + '</button></div>' +
+    '<div class="mute small" style="margin-bottom:8px">' + tr('{done} of {n} announced', {done: done, n: items.length}) + (ph === 'brk' ? ' · ' + tr('after {p}', {p: esc(g.per <= sp.periods ? sp.label.toLowerCase() + ' ' + g.per : sp.otLabel + (g.per - sp.periods))}) : '') + '</div>' +
+    items.map(i => { const d = g.chk[rKey(g, ph, i.id)]; return '<div class="ritem ' + (d ? 'done' : '') + '" data-act="rchk" data-id="' + i.id + '"><span class="badge">' + (d ? '✓' : '') + '</span><div><div class="rt">' + esc(i.t || tr('(untitled)')) + '</div>' + (i.d ? '<div class="rd">' + esc(i.d) + '</div>' : '') + '</div></div>'; }).join('') +
+    '<div class="row" style="margin-top:8px"><input id="qa" class="grow" style="width:auto" placeholder="' + tr('Add item ...') + '"><button data-act="p-qadd" title="' + tr('Add item') + '" aria-label="' + tr('Add item') + '">' + ico('plus') + '</button></div></div>';
 }
 /* Game time entry as a card in the right column: display plus a 3x4 numeric keypad */
 function clockRow(sp) {
@@ -816,11 +1052,11 @@ function clockRow(sp) {
   const d = String(S.ui.gc || '').replace(/\D/g, '').slice(-4), bad = d && gcParse(d) === null;
   const shown = d ? parseInt(d.slice(0, -2) || '0', 10) + ':' + d.slice(-2).padStart(2, '0') : '–:––';
   const key = (k, t, ti) => '<button class="kp" data-act="kp" data-k="' + k + '"' + (ti ? ' title="' + ti + '" aria-label="' + ti + '"' : '') + '>' + t + '</button>';
-  const kp = '123456789'.split('').map(k => key(k, k)).join('') + key('x', '⌫', 'Delete digit') + key('0', '0') + key('c', 'C', 'Clear');
-  return '<div class="card"><div class="row" style="justify-content:space-between"><span class="mute small">Game time (scoreboard)</span><b class="gcv' + (d ? '' : ' mute') + '" style="font-size:36px' + (bad ? ';color:var(--bad)' : '') + '">' + shown + '</b></div>' +
-    (bad ? '<div class="small" style="color:var(--bad)">Seconds must be below 60</div>' : '') +
+  const kp = '123456789'.split('').map(k => key(k, k)).join('') + key('x', '⌫', tr('Delete digit')) + key('0', '0') + key('c', 'C', tr('Clear'));
+  return '<div class="card"><div class="row" style="justify-content:space-between"><span class="mute small">' + tr('Game time (scoreboard)') + '</span><b class="gcv' + (d ? '' : ' mute') + '" style="font-size:36px' + (bad ? ';color:var(--bad)' : '') + '">' + shown + '</b></div>' +
+    (bad ? '<div class="small" style="color:var(--bad)">' + tr('Seconds must be below 60') + '</div>' : '') +
     '<div class="kpad">' + kp + '</div>' +
-    '<div class="row" style="margin-top:8px"><span class="mute small">Period</span><input type="number" inputmode="numeric" min="0" style="width:72px" value="' + (sp.perMin || '') + '" placeholder="0" data-inp="gsp"><span class="mute small">min</span></div></div>';
+    '<div class="row" style="margin-top:8px"><span class="mute small">' + tr('Period') + '</span><input type="number" inputmode="numeric" min="0" style="width:72px" value="' + (sp.perMin || '') + '" placeholder="0" data-inp="gsp"><span class="mute small">' + tr('min') + '</span></div></div>';
 }
 function viewPlay() {
   const g = cur(), sp = spOf(g);
@@ -832,11 +1068,11 @@ function viewPlay() {
   if (S.ui.gt && !sp.goalTypes.includes(S.ui.gt)) S.ui.gt = '';
   const mb = (k, t) => '<button class="' + (S.ui.mode === k ? 'on' : '') + '" data-act="mode" data-m="' + k + '">' + t + '</button>';
   const unk = side => g.ev.filter(e => e.s === side && e.e === '?' && e.t === 'goal').length;
-  const col = side => '<div class="col ' + side + '"><h3><span>' + (side === 'home' ? 'Home' : 'Away') + ': ' + esc(g[side].name) + '</span><span>' + (sp.scoring ? score(g, side) : '') + '</span></h3><div class="pcards">' +
+  const col = side => '<div class="col ' + side + '"><h3><span>' + (side === 'home' ? tr('Home') : tr('Away')) + ': ' + esc(g[side].name) + '</span><span>' + (sp.scoring ? score(g, side) : '') + '</span></h3><div class="pcards">' +
     ordered(g.roster[side].filter(e => e.on), gameTags(g)).map(e => pcard(g, side, e, sp)).join('') +
-    '<button class="pc ' + side + ' unk" data-act="tap" data-side="' + side + '" data-id="?"><span class="n">?</span><span class="nm">Unknown<span class="bd">' + (unk(side) ? '<span class="pill p-g">' + esc(sp.score) + ' ' + unk(side) + '</span>' : '') + '</span></span></button></div></div>';
+    '<button class="pc ' + side + ' unk" data-act="tap" data-side="' + side + '" data-id="?"><span class="n">?</span><span class="nm">' + tr('Unknown') + '<span class="bd">' + (unk(side) ? '<span class="pill p-g">' + esc(sp.score) + ' ' + unk(side) + '</span>' : '') + '</span></span></button></div></div>';
   const nfo = evInfo(g, sp);
-  const ev = g.ev.slice(-8).reverse().map((e, i) => '<div class="ev' + (i === 0 ? ' evlast' : '') + '"><span>' + hms(e.ts) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + (e.s === 'home' ? 'H' : 'A') + ' ' + esc(who(g, e)) + ' · ' + evText(sp, e, nfo[e.id]) + '</span><button data-act="evdel" data-id="' + e.id + '">×</button></div>').join('') || '<div class="mute small">No events yet</div>';
+  const ev = g.ev.slice(-8).reverse().map((e, i) => '<div class="ev' + (i === 0 ? ' evlast' : '') + '"><span>' + hms(e.ts) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + (e.s === 'home' ? 'H' : 'A') + ' ' + esc(who(g, e)) + ' · ' + evText(sp, e, nfo[e.id]) + '</span><button data-act="evdel" data-id="' + e.id + '">×</button></div>').join('') || '<div class="mute small">' + tr('No events yet') + '</div>';
   const scorers = side => {
     const m = {}; g.ev.filter(e => e.t === 'goal' && e.s === side).forEach(e => { const o = m[e.e] || (m[e.e] = {n: 0, k: {}}); o.n++; if (e.k) o.k[e.k] = (o.k[e.k] || 0) + 1; });
     const key = id => { if (id === '?') return 1e10; const e = g.roster[side].find(x => x.id === id); return e ? numOf(e) : 1e9; };
@@ -846,53 +1082,55 @@ function viewPlay() {
   const subStyle = ' style="flex-basis:100%;border-top:1px solid var(--line);padding-top:8px"';
   let sub = '';
   if (S.ui.mode === 'goal' && sp.goalTypes.length) {
-    sub = '<div class="row"' + subStyle + '><span class="mute small">Type</span><button class="' + (!S.ui.gt ? 'on' : '') + '" data-act="gtype" data-t="">Regular</button>' +
+    sub = '<div class="row"' + subStyle + '><span class="mute small">' + tr('Type') + '</span><button class="' + (!S.ui.gt ? 'on' : '') + '" data-act="gtype" data-t="">' + tr('Regular') + '</button>' +
       sp.goalTypes.map(t => '<button class="' + (S.ui.gt === t ? 'on' : '') + '" data-act="gtype" data-t="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
   } else if (S.ui.mode === 'pen') {
     const c = cardOf(sp, S.ui.card);
-    sub = '<div class="row"' + subStyle + '><span class="mute small">Card</span>' +
+    sub = '<div class="row"' + subStyle + '><span class="mute small">' + tr('Card') + '</span>' +
       sp.cards.map(k => '<button style="border-color:' + cardCol(k) + ';' + (k.id === c.id ? 'background:' + cardCol(k) + ';color:#04121f;font-weight:700' : 'color:' + cardCol(k)) + '" data-act="pcard" data-id="' + esc(k.id) + '">' + esc(k.name) + '</button>').join('') +
-      (c.durs.length ? '<span class="mute small">Suspension</span>' + c.durs.map(d => '<button class="' + (S.ui.pen === d ? 'on' : '') + '" data-act="pdur" data-d="' + d + '">' + fmtDur(d) + '</button>').join('') : '<span class="mute small">No suspension</span>') +
-      (c.outAt ? '<span class="mute small">' + (c.outAt === 1 ? 'Player is out' : 'Player is out at card ' + c.outAt) + '</span>' : '') +
-      '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" style="margin-left:auto" data-act="gclk">' + GCLK_TXT[sp.gclk] + '</button></div>';
+      (c.durs.length ? '<span class="mute small">' + tr('Suspension') + '</span>' + c.durs.map(d => '<button class="' + (S.ui.pen === d ? 'on' : '') + '" data-act="pdur" data-d="' + d + '">' + fmtDur(d) + '</button>').join('') : '<span class="mute small">' + tr('No suspension') + '</span>') +
+      (c.outAt ? '<span class="mute small">' + (c.outAt === 1 ? tr('Player is out') : tr('Player is out at card {n}', {n: c.outAt})) + '</span>' : '') +
+      '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" style="margin-left:auto" data-act="gclk">' + tr(GCLK_TXT[sp.gclk]) + '</button></div>';
   }
   const modes = modesOf(sp);
   const tot = side => {
     const f = g.ev.filter(e => e.t === 'foul' && e.s === side).length, n = toCount(g, sp, side), lim = sp.toLimit;
-    return '<div class="scl row" style="gap:8px;margin-top:6px;' + (side === 'home' ? 'justify-content:flex-end' : '') + '">' + (sp.fouls ? '<b>Fouls ' + f + '</b>' : '') +
-      (sp.timeouts ? '<button data-act="to" data-side="' + side + '" style="min-height:40px;' + (lim && n >= lim ? 'border-color:var(--warn);color:var(--warn)' : '') + '">Timeout ' + n + (lim ? '/' + lim : '') + '</button>' : '') + '</div>';
+    return '<div class="scl row" style="gap:8px;margin-top:6px;' + (side === 'home' ? 'justify-content:flex-end' : '') + '">' + (sp.fouls ? '<b>' + tr('Fouls') + ' ' + f + '</b>' : '') +
+      (sp.timeouts ? '<button data-act="to" data-side="' + side + '" style="min-height:40px;' + (lim && n >= lim ? 'border-color:var(--warn);color:var(--warn)' : '') + '">' + tr('Timeout') + ' ' + n + (lim ? '/' + lim : '') + '</button>' : '') + '</div>';
   };
   const scoreBar = '<div class="sc"><div class="sh" style="text-align:right"><div class="tn" style="color:var(--home)">' + esc(g.home.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('home')) + '</div>' : '') + tot('home') + '</div>' +
-    '<div class="sn">' + (sp.scoring ? score(g, 'home') + ' : ' + score(g, 'away') : 'vs') + '</div><div class="sh"><div class="tn" style="color:var(--away)">' + esc(g.away.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('away')) + '</div>' : '') + tot('away') + '</div></div>';
+    '<div class="sn">' + (sp.scoring ? score(g, 'home') + ' : ' + score(g, 'away') : tr('vs')) + '</div><div class="sh"><div class="tn" style="color:var(--away)">' + esc(g.away.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('away')) + '</div>' : '') + tot('away') + '</div></div>';
   return '<div class="card top"><div class="row"><button data-act="per" data-d="-1">−</button><b style="font-size:20px">' + esc(perTxt(sp, g.per)) + '</b><button data-act="per" data-d="1">+</button>' +
     '<span style="width:1px;height:32px;background:var(--line);margin:0 4px"></span>' +
-    (modes.includes('goal') ? mb('goal', esc(sp.score)) : '') + (modes.includes('foul') ? mb('foul', 'Foul') : '') + (modes.includes('pen') ? mb('pen', 'Penalty') : '') + '</div>' +
+    (modes.includes('goal') ? mb('goal', esc(sp.score)) : '') + (modes.includes('foul') ? mb('foul', tr('Foul')) : '') + (modes.includes('pen') ? mb('pen', tr('Penalty')) : '') + '</div>' +
     scoreBar +
-    '<div class="row"><button class="' + (S.ui.rb ? 'on' : '') + '" data-act="rbtoggle">Schedule</button><button class="' + (S.ui.evp ? 'on' : '') + '" data-act="evtoggle">Events</button></div>' +
+    '<div class="row"><button class="' + (S.ui.rb ? 'on' : '') + '" data-act="rbtoggle">' + tr('Schedule') + '</button><button class="' + (S.ui.evp ? 'on' : '') + '" data-act="evtoggle">' + tr('Events') + '</button></div>' +
     sub + '</div>' +
     '<div class="play ' + (S.ui.rb ? '' : 'norb') + '">' + col('home') + col('away') + '<aside class="side">' + clockRow(sp) +
-    (g.tm.length ? '<div class="card"><button class="clk ' + (g.clk ? 'run' : 'stop') + '" data-act="clk">' + (g.clk ? 'Play running (tap to stop)' : 'Play stopped (tap to resume)') + '</button><div id="timers" style="margin-top:8px">' + timersHtml(g) + '</div></div>' : '') +
+    (g.tm.length ? '<div class="card"><button class="clk ' + (g.clk ? 'run' : 'stop') + '" data-act="clk">' + (g.clk ? tr('Play running (tap to stop)') : tr('Play stopped (tap to resume)')) + '</button><div id="timers" style="margin-top:8px">' + timersHtml(g) + '</div></div>' : '') +
     (S.ui.rb ? rbPanel(g) : '') +
-    (S.ui.evp ? '<div class="card"><h3>Events</h3>' + ev + '</div>' : '') + '</aside></div>';
+    (S.ui.evp ? '<div class="card"><h3>' + tr('Events') + '</h3>' + ev + '</div>' : '') + '</aside></div>';
 }
 
 function viewData() {
-  return '<h2>Data</h2><div class="grid2"><div><div class="card"><h3>Backup</h3>' +
-    (storageOK ? '' : '<div class="warnbox">Local storage is not available. Data is lost when the page closes. Please export.</div>') +
-    '<div class="row"><button class="pri" data-act="exp">Save as file</button><button data-act="expcopy">Copy to clipboard</button></div>' +
-    '<label>Load backup file (replaces everything)</label><input type="file" accept=".json,application/json" id="impfile">' +
-    '<label>Or paste JSON</label><textarea id="impdata" placeholder="{...}"></textarea>' +
-    '<div style="margin-top:8px"><button class="danger" data-act="impdata">Import (replaces everything)</button></div>' + dataMsg + '</div>' +
-    '<div class="card"><h3>Sample data</h3><div class="mute small">Fictional teams from defaults.json to try things out (with a duplicate number and a player without number).</div><div style="margin-top:8px"><button data-act="sample">Add sample teams</button></div></div>' +
+  return '<h2>' + tr('Data') + '</h2><div class="grid2"><div>' +
+    '<div class="card"><h3>' + tr('Language') + '</h3><select data-inp="lang">' + LANGS.map(l => '<option value="' + l[0] + '"' + (S.ui.lang === l[0] ? ' selected' : '') + '>' + esc(l[0] === 'auto' ? tr('Auto (browser)') : l[1]) + '</option>').join('') + '</select></div>' +
+    '<div class="card"><h3>' + tr('Backup') + '</h3>' +
+    (storageOK ? '' : '<div class="warnbox">' + tr('Local storage is not available. Data is lost when the page closes. Please export.') + '</div>') +
+    '<div class="row"><button class="pri" data-act="exp">' + tr('Save as file') + '</button><button data-act="expcopy">' + tr('Copy to clipboard') + '</button></div>' +
+    '<label>' + tr('Load backup file (replaces everything)') + '</label><input type="file" accept=".json,application/json" id="impfile">' +
+    '<label>' + tr('Or paste JSON') + '</label><textarea id="impdata" placeholder="{...}"></textarea>' +
+    '<div style="margin-top:8px"><button class="danger" data-act="impdata">' + tr('Import (replaces everything)') + '</button></div>' + dataMsg + '</div>' +
+    '<div class="card"><h3>' + tr('Sample data') + '</h3><div class="mute small">' + tr('Fictional teams from defaults.json to try things out (with a duplicate number and a player without number).') + '</div><div style="margin-top:8px"><button data-act="sample">' + tr('Add sample teams') + '</button></div></div>' +
     '</div>' +
     '<div>' +
-'<div class="card"><h3>App version <span class="verv">' + esc(appVer || '…') + '</span></h3><div class="mute small">If an installed copy keeps showing old behaviour: this clears the app cache and reloads it. Your teams, games and settings are kept.</div><div style="margin-top:8px"><button data-act="app-refresh">Clear app cache and reload</button></div></div>' +
-'<div class="card"><h3>Default sports</h3><div class="mute small">Presets come from defaults.json. This restores all sports that ship with the app to their preset values (own sports are kept). Existing games keep their settings.</div><div style="margin-top:8px"><button class="danger" data-act="defs-reset">Reset default sports</button></div></div>' +
-'<div class="card"><h3>Delete everything</h3><button class="danger" data-act="wipe">Delete all data</button></div></div></div>';
+'<div class="card"><h3>' + tr('App version') + ' <span class="verv">' + esc(appVer || '…') + '</span></h3><div class="mute small">' + tr('If an installed copy keeps showing old behaviour: this clears the app cache and reloads it. Your teams, games and settings are kept.') + '</div><div style="margin-top:8px"><button data-act="app-refresh">' + tr('Clear app cache and reload') + '</button></div></div>' +
+'<div class="card"><h3>' + tr('Default sports') + '</h3><div class="mute small">' + tr('Presets come from defaults.json. This restores all sports that ship with the app to their preset values (own sports are kept). Existing games keep their settings.') + '</div><div style="margin-top:8px"><button class="danger" data-act="defs-reset">' + tr('Reset default sports') + '</button></div></div>' +
+'<div class="card"><h3>' + tr('Delete everything') + '</h3><button class="danger" data-act="wipe">' + tr('Delete all data') + '</button></div></div></div>';
 }
 let dataMsg = '';
 
-const VIEWS = {games: viewGames, teams: viewTeams, settings: viewSettings, plan: viewPlan, checkin: viewCheckin, intro: () => viewIntro() + '<div style="height:200px"></div><button class="nextbtn' + (S.ui.nextLeft ? ' left' : '') + '" data-act="ann-next">Announce next ▶</button>', play: viewPlay, data: viewData};
+const VIEWS = {games: viewGames, teams: viewTeams, settings: viewSettings, plan: viewPlan, checkin: viewCheckin, intro: () => viewIntro() + '<div style="height:200px"></div><button class="nextbtn' + (S.ui.nextLeft ? ' left' : '') + '" data-act="ann-next">' + tr('Announce next') + ' ▶</button>', play: viewPlay, data: viewData};
 
 /* ---------- render ---------- */
 /* Grows a textarea with its content (no inner scrollbar); the page scroll position is kept */
@@ -906,6 +1144,7 @@ let wl = null;
 async function wake() { try { if ('wakeLock' in navigator && !wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) { /* not available */ } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S && S.ui.view === 'play') wake(); });
 function render() {
+  LANG = langOf(); document.documentElement.lang = LANG;
   if (!cur() && ['plan', 'checkin', 'intro', 'play'].includes(S.ui.view)) S.ui.view = 'games';
   const y = window.scrollY, sideEl = document.querySelector('.side'), sy = sideEl ? sideEl.scrollTop : 0;
   $('#app').innerHTML = nav() + '<main>' + VIEWS[S.ui.view]() + '</main>';
@@ -932,11 +1171,11 @@ const acts = {
     const wasCi = S.ui.view === 'checkin', is = wasCi && cur() ? ciIssues(cur()) : [];
     S.ui.view = el.dataset.v; save(); render();
     /* leaving an incomplete check-in only warns, it never blocks */
-    if (is.length && ['intro', 'play'].includes(el.dataset.v)) toast('Check-in incomplete: ' + is.map(i => i.t).join(' · '));
+    if (is.length && ['intro', 'play'].includes(el.dataset.v)) toast(tr('Check-in incomplete: {list}', {list: is.map(i => i.t).join(' · ')}));
   },
   /* teams */
   tsort(el) { S.ui.tsort = el.dataset.v === 'name' ? 'name' : 'num'; save(); render(); },
-  tsel(el) { S.ui.team = el.dataset.id; impMsg = ''; save(); render(); },
+  tsel(el) { S.ui.team = el.dataset.id; impMsg = ''; impName = ''; save(); render(); },
   tdel(el) { if (!arm(el)) return; S.teams = S.teams.filter(t => t.id !== S.ui.team); S.ui.team = null; save(); render(); },
   tpadd() { team().players.push({id: uid(), name: '', n: '', f: [], ph: ''}); save(); render(); },
   tpdel(el) { if (!arm(el)) return; const t = team(); t.players = t.players.filter(p => p.id !== el.dataset.id); save(); render(); },
@@ -947,12 +1186,15 @@ const acts = {
     const sportId = m === 'new' || !t ? S.ui.impSport : t.sport;
     const r = parseRoster($('#imp').value, sportById(sportId).tags);
     const empty = m === 'new' && !$('#imp').value.trim();
-    if (!r.players.length && !empty) { impMsg = '<div class="warnbox">No players recognised.</div>'; render(); return; }
+    const typed = m === 'new' && $('#impname') ? $('#impname').value.trim() : '';
+    /* a new team needs a name: the typed one, otherwise the one found in the pasted table */
+    if (m === 'new' && !typed && !r.team) { impName = ''; toast(tr('Please enter a team name')); if ($('#impname')) $('#impname').focus(); return; }
+    if (!r.players.length && !empty) { impMsg = '<div class="warnbox">' + tr('No players recognised.') + '</div>'; render(); return; }
     const mk = p => ({id: uid(), name: p.name, n: p.n, f: p.f.slice(), ph: ''});
-    if (m === 'new' || !t) { t = {id: uid(), sport: sportId, name: r.team || 'New team', staff: r.staff.join(', '), players: r.players.map(mk)}; S.teams.push(t); S.ui.team = t.id; }
+    if (m === 'new' || !t) { t = {id: uid(), sport: sportId, name: typed || r.team, staff: r.staff.join(', '), players: r.players.map(mk)}; S.teams.push(t); S.ui.team = t.id; impName = ''; }
     else if (m === 'replace') { t.players = r.players.map(mk); if (r.staff.length) t.staff = r.staff.join(', '); }
     else { const have = new Set(t.players.map(p => p.n + '|' + p.name.toLowerCase())); r.players.forEach(p => { if (!have.has(p.n + '|' + p.name.toLowerCase())) t.players.push(mk(p)); }); }
-    impMsg = empty ? '' : '<div class="okbox">' + r.players.length + ' players imported' + (r.staff.length ? ', coaches: ' + esc(r.staff.join(', ')) : '') + '.</div>' + r.warn.map(w => '<div class="warnbox">' + esc(w) + '</div>').join('');
+    impMsg = empty ? '' : '<div class="okbox">' + tr('{n} players imported', {n: r.players.length}) + (r.staff.length ? ', ' + tr('coaches: {names}', {names: esc(r.staff.join(', '))}) : '') + '.</div>' + r.warn.map(w => '<div class="warnbox">' + esc(w) + '</div>').join('');
     save(); render();
   },
   /* settings */
@@ -969,7 +1211,7 @@ const acts = {
   setsel(el) { S.ui.setSport = el.dataset.id; save(); render(); },
   'sp-to'(el) { const x = sportById(el.dataset.id); x.timeouts = !x.timeouts; save(); render(); },
   'sp-toper'(el) { const x = sportById(el.dataset.id); x.toPer = !x.toPer; save(); render(); },
-  'sp-del'(el) { if (!arm(el)) return; if (S.sports.length < 2) { toast('Keep at least one sport'); return; } const gone = sportById(el.dataset.id);
+  'sp-del'(el) { if (!arm(el)) return; if (S.sports.length < 2) { toast(tr('Keep at least one sport')); return; } const gone = sportById(el.dataset.id);
     S.games.filter(g => g.sport === gone.id).forEach(g => { g.sp.tags = clone(gone.tags); });
     S.sports = S.sports.filter(s => s !== gone);
     S.teams.filter(t => t.sport === gone.id).forEach(t => { t.sport = S.sports[0].id; });
@@ -992,12 +1234,12 @@ const acts = {
     S.sports = clone(DEF.sports).map(normSport).concat(mine);
     if (!S.sports.find(x => x.id === S.ui.draft.sport)) S.ui.draft.sport = S.sports[0].id;
     if (!S.sports.find(x => x.id === S.ui.impSport)) S.ui.impSport = S.sports[0].id;
-    save(); render(); toast('Default sports restored');
+    save(); render(); toast(tr('Default sports restored'));
   },
   /* games */
   newgame() {
     const d = S.ui.draft, th = S.teams.find(t => t.id === d.home), ta = S.teams.find(t => t.id === d.away), sp = S.sports.find(s => s.id === d.sport) || S.sports[0];
-    if (!th || !ta || th === ta) { toast('Please choose two different teams'); return; }
+    if (!th || !ta || th === ta) { toast(tr('Please choose two different teams')); return; }
     const mk = t => t.players.map(p => ({id: uid(), tp: p.id, name: p.name, n: p.n, f: p.f.slice(), ph: p.ph || '', on: false}));
     const g = {id: uid(), sport: sp.id, sp: clone(sp), date: d.date, home: {tid: th.id, name: th.name, staff: th.staff || ''}, away: {tid: ta.id, name: ta.name, staff: ta.staff || ''},
       roster: {home: mk(th), away: mk(ta)}, ref: '', plan: mkPlan(sp.id, S), ann: {}, chk: {}, ev: [], tm: [], per: 1, clk: false};
@@ -1010,7 +1252,7 @@ const acts = {
   'p-del'(el) { if (!arm(el)) return; const g = cur(); g.plan[el.dataset.ph] = g.plan[el.dataset.ph].filter(i => i.id !== el.dataset.id); save(); render(); },
   'p-up'(el) { const a = cur().plan[el.dataset.ph], i = a.findIndex(x => x.id === el.dataset.id); if (i > 0) { [a[i - 1], a[i]] = [a[i], a[i - 1]]; save(); render(); } },
   'p-down'(el) { const a = cur().plan[el.dataset.ph], i = a.findIndex(x => x.id === el.dataset.id); if (i < a.length - 1) { [a[i + 1], a[i]] = [a[i], a[i + 1]]; save(); render(); } },
-  'p-tpl'() { const g = cur(); S.templates[g.sport] = clone(g.plan); save(); toast('Saved as template for ' + spOf(g).name); },
+  'p-tpl'() { const g = cur(); S.templates[g.sport] = clone(g.plan); save(); toast(tr('Saved as template for {sport}', {sport: spOf(g).name})); },
   'p-qadd'() { const g = cur(), v = $('#qa').value.trim(); if (!v) return; g.plan[S.ui.phase].push({id: uid(), t: v, d: ''}); save(); render(); },
   phase(el) { S.ui.phase = el.dataset.p; save(); render(); },
   rchk(el) { const g = cur(), k = rKey(g, S.ui.phase, el.dataset.id); g.chk[k] = !g.chk[k]; save(); render(); },
@@ -1028,7 +1270,7 @@ const acts = {
   'ci-save'(el) {
     const g = cur(), side = el.dataset.side, t = S.teams.find(x => x.id === g[side].tid); if (!t) return;
     g.roster[side].forEach(e => { const p = t.players.find(x => x.id === e.tp); if (p) { p.n = e.n; p.ph = e.ph; p.f = e.f.slice(); } });
-    save(); toast('Numbers saved to team');
+    save(); toast(tr('Numbers saved to team'));
   },
   /* lineups */
   iside(el) { S.ui.side = el.dataset.side; save(); render(); },
@@ -1036,13 +1278,13 @@ const acts = {
   ann(el) { const g = cur(); g.ann[el.dataset.id] = !g.ann[el.dataset.id]; save(); render(); },
   annreset() { cur().ann = {}; S.ui.side = 'pre'; save(); render(); },
   'ann-next'() {
-    const g = cur(), order = ['pre', ...spOf(g).introOrder], names = {pre: 'Pre-game', ref: 'Officials', away: 'Away team', home: 'Home team'};
+    const g = cur(), order = ['pre', ...spOf(g).introOrder], names = {pre: tr('Pre-game'), ref: tr('Officials'), away: tr('Away team'), home: tr('Home team')};
     const open = sd => introIds(g, sd).find(x => !g.ann[x]);
     /* the section that is due according to the intro order */
     const due = () => order.find(sd => open(sd));
     const started = sd => introIds(g, sd).some(x => g.ann[x]);
-    const goGame = () => { S.ui.view = 'play'; if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(g)); S.ui.gt = ''; save(); render(); window.scrollTo(0, 0); toast('Intro done: game on'); };
-    const jump = sd => { S.ui.side = sd; save(); render(); window.scrollTo({top: 0, behavior: 'smooth'}); toast('Next: ' + names[sd]); };
+    const goGame = () => { S.ui.view = 'play'; if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(g)); S.ui.gt = ''; save(); render(); window.scrollTo(0, 0); toast(tr('Intro done: game on')); };
+    const jump = sd => { S.ui.side = sd; save(); render(); window.scrollTo({top: 0, behavior: 'smooth'}); toast(tr('Next: {name}', {name: names[sd]})); };
     const advance = () => { const sd = due(); if (sd) jump(sd); else goGame(); };
     const side = S.ui.side, id = open(side);
     /* Stay on the shown tab only if it is due or already in progress, otherwise switch to the due one first */
@@ -1071,7 +1313,7 @@ const acts = {
     const g = cur(), sp = spOf(g), side = el.dataset.side;
     g.ev.push({id: uid(), ts: Date.now(), p: g.per, s: side, e: '', t: 'to'});
     const n = toCount(g, sp, side);
-    toast('Timeout ' + (side === 'home' ? 'Home' : 'Away') + ': ' + g[side].name + ' (' + n + (sp.toLimit ? '/' + sp.toLimit : '') + ')' + (sp.toLimit && n > sp.toLimit ? ' over the limit' : ''), true);
+    toast(tr('Timeout') + ' ' + (side === 'home' ? tr('Home') : tr('Away')) + ': ' + g[side].name + ' (' + n + (sp.toLimit ? '/' + sp.toLimit : '') + ')' + (sp.toLimit && n > sp.toLimit ? ' ' + tr('over the limit') : ''), true);
     save(); render();
   },
   gclk() { const sp = spOf(cur()); sp.gclk = GCLK_ORDER[(GCLK_ORDER.indexOf(sp.gclk) + 1) % GCLK_ORDER.length]; S.ui.gc = ''; save(); render(); },
@@ -1085,15 +1327,15 @@ const acts = {
     const secs = gcParse(S.ui.gc);
     if (secs === '' || secs === null) {
       if (modesOf(sp).includes('pen')) S.ui.mode = 'pen';
-      save(); render(); toast(secs === null ? 'Invalid game time, type it again' : 'Type the game time on the keypad, then tap again'); return;
+      save(); render(); toast(secs === null ? tr('Invalid game time, type it again') : tr('Type the game time on the keypad, then tap again')); return;
     }
-    penGT(sp, e, t, secs); S.ui.gc = ''; save(); render(); toast('Game time ' + gtSum(sp, e));
+    penGT(sp, e, t, secs); S.ui.gc = ''; save(); render(); toast(tr('Game time') + ' ' + gtSum(sp, e));
   },
   tap(el) {
     const g = cur(), sp = spOf(g), side = el.dataset.side, id = el.dataset.id, mode = S.ui.mode;
     if (!mode) return;
-    const ent = id === '?' ? {n: '?', name: 'Unknown'} : findE(g, side, id);
-    const nm = (ent.n ? '#' + ent.n + ' ' : '') + ent.name, sd = side === 'home' ? 'Home' : 'Away';
+    const ent = id === '?' ? {n: '?', name: tr('Unknown')} : findE(g, side, id);
+    const nm = (ent.n ? '#' + ent.n + ' ' : '') + ent.name, sd = side === 'home' ? tr('Home') : tr('Away');
     if (mode === 'goal') {
       const k = sp.goalTypes.includes(S.ui.gt) ? S.ui.gt : '', e = {id: uid(), ts: Date.now(), p: g.per, s: side, e: id, t: 'goal'};
       if (k) e.k = k;
@@ -1102,7 +1344,7 @@ const acts = {
     } else if (mode === 'foul') {
       if (id === '?') return;
       g.ev.push({id: uid(), ts: Date.now(), p: g.per, s: side, e: id, t: 'foul'});
-      toast('Foul ' + sd + ': ' + nm + ' (' + cnt(g, id, 'foul') + '/' + sp.foulLimit + ')' + (cnt(g, id, 'foul') >= sp.foulLimit ? ' OUT' : ''), true);
+      toast(tr('Foul') + ' ' + sd + ': ' + nm + ' (' + cnt(g, id, 'foul') + '/' + sp.foulLimit + ')' + (cnt(g, id, 'foul') >= sp.foulLimit ? ' ' + tr('OUT') : ''), true);
     } else if (mode === 'pen') {
       const c = cardOf(sp, S.ui.card) || sp.cards[0], dur = c.durs.includes(S.ui.pen) ? S.ui.pen : (c.durs[0] || 0), tid = dur ? uid() : null;
       if (tid) g.tm.push({id: tid, side, label: id === '?' ? '?' : (ent.n ? '#' + ent.n + ' ' : '') + lastName(ent.name), cn: c.name, dur: dur * 1000, rem: dur * 1000, st: 'wait'});
@@ -1112,24 +1354,24 @@ const acts = {
       let gx = '';
       if (sp.gclk !== 'off' && S.ui.gc) {
         const gs = gcParse(S.ui.gc);
-        if (gs === null) gx = ' · invalid game time, not recorded';
+        if (gs === null) gx = ' · ' + tr('invalid game time, not recorded');
         else if (gs !== '') { penGT(sp, e, tid && g.tm.find(x => x.id === tid), gs); gx = ' · ' + gtSum(sp, e); }
         S.ui.gc = '';
       }
-      toast(c.name + (dur ? ' ' + fmtDur(dur) : '') + ' ' + sd + ': ' + nm + (outWhy(g, sp, id) ? ' OUT' : '') + gx + (dur ? ' (starts when play resumes)' : ''), true);
+      toast(c.name + (dur ? ' ' + fmtDur(dur) : '') + ' ' + sd + ': ' + nm + (outWhy(g, sp, id) ? ' ' + tr('OUT') : '') + gx + (dur ? ' (' + tr('starts when play resumes') + ')' : ''), true);
     }
     if (mode !== baseMode(sp) && !sp.keep) S.ui.mode = baseMode(sp);
     save(); render();
   },
   undo() { const g = cur(); const e = g.ev.pop(); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); if (!g.tm.length) g.clk = false; $('#toast').className = ''; save(); render(); },
-  evdel(el) { if (!arm(el, 'Sure?')) return; const g = cur(); const e = g.ev.find(x => x.id === el.dataset.id); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); g.ev = g.ev.filter(x => x.id !== el.dataset.id); if (!g.tm.length) g.clk = false; save(); render(); },
+  evdel(el) { if (!arm(el, tr('Sure?'))) return; const g = cur(); const e = g.ev.find(x => x.id === el.dataset.id); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); g.ev = g.ev.filter(x => x.id !== el.dataset.id); if (!g.tm.length) g.clk = false; save(); render(); },
   tmx(el) { const g = cur(), t0 = g.tm.find(t => t.id === el.dataset.id); if (t0 && t0.st !== 'done' && !arm(el)) return; g.tm = g.tm.filter(t => t.id !== el.dataset.id); if (!g.tm.some(t => t.st === 'run')) g.clk = false; save(); render(); },
   /* data */
   exp() { const b = new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'sportpa-backup-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); },
-  async expcopy() { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Copied'); } catch (e) { toast('Copy not possible'); } },
+  async expcopy() { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast(tr('Copied')); } catch (e) { toast(tr('Copy not possible')); } },
   impdata(el) { if (!arm(el)) return; importJson($('#impdata').value); },
   sample() {
-    if (!DEF.sampleTeams.length) { toast('No sample teams in defaults.json'); return; }
+    if (!DEF.sampleTeams.length) { toast(tr('No sample teams in defaults.json')); return; }
     /* Existing sample teams (same name) are reset in place, so repeated clicks never create duplicates and games keep their team link */
     let added = 0;
     DEF.sampleTeams.forEach(t => {
@@ -1137,7 +1379,7 @@ const acts = {
       const ex = S.teams.find(x => x.name === t.name);
       if (ex) Object.assign(ex, fresh); else { S.teams.push(Object.assign({id: uid()}, fresh)); added++; }
     });
-    save(); render(); toast(added ? 'Sample teams added' : 'Sample teams reset');
+    save(); render(); toast(added ? tr('Sample teams added') : tr('Sample teams reset'));
   },
   async 'app-refresh'() {
     try {
@@ -1152,8 +1394,8 @@ function importJson(txt) {
   try {
     const o = JSON.parse(txt); if (!o || !Array.isArray(o.teams) || !Array.isArray(o.games)) throw new Error('format');
     const b = blank(); S = migrate(Object.assign(b, o, {ui: Object.assign(b.ui, o.ui || {})}));
-    save(); dataMsg = '<div class="okbox">Import successful.</div>'; render(); setTimeout(() => { dataMsg = ''; if (S.ui.view === 'data') render(); }, 4000);
-  } catch (e) { dataMsg = '<div class="warnbox">Import failed: not a valid backup.</div>'; render(); }
+    save(); dataMsg = '<div class="okbox">' + tr('Import successful.') + '</div>'; render(); setTimeout(() => { dataMsg = ''; if (S.ui.view === 'data') render(); }, 4000);
+  } catch (e) { dataMsg = '<div class="warnbox">' + tr('Import failed: not a valid backup.') + '</div>'; render(); }
 }
 
 /* ---------- inputs ---------- */
@@ -1170,6 +1412,7 @@ const inps = {
   tsport(el) { team().sport = el.value; },
   impsport(el) { S.ui.impSport = el.value; },
   sporder(el) { sportById(el.dataset.id).introOrder = el.value.split(','); },
+  lang(el) { S.ui.lang = ['en', 'de'].includes(el.value) ? el.value : 'auto'; },
   gorder(el) { spOf(cur()).introOrder = el.value.split(','); },
   sp(el) {
     const s = S.sports.find(x => x.id === el.dataset.id), k = el.dataset.k, v = el.value;
@@ -1192,10 +1435,11 @@ document.addEventListener('change', e => {
   const el = e.target;
   if (el.id === 'impfile' && el.files[0]) { el.files[0].text().then(importJson); return; }
   if (el.dataset && el.dataset.inp === 'draft') { inps.draft(el); save(); if (el.dataset.k === 'sport') render(); return; }
+  if (el.dataset && el.dataset.inp === 'lang') { inps.lang(el); save(); render(); return; }
   if (el.dataset && ['tsport', 'impsport', 'gorder'].includes(el.dataset.inp)) {
     /* keep pasted but not yet imported text across the re-render */
-    const txt = $('#imp') ? $('#imp').value : '';
-    inps[el.dataset.inp](el); save(); render();
+    const txt = $('#imp') ? $('#imp').value : '', nm = $('#impname') ? $('#impname').value : '';
+    inps[el.dataset.inp](el); save(); impName = nm; render();
     if (txt) $('#imp').value = txt;
     return;
   }
@@ -1229,13 +1473,13 @@ setInterval(() => {
       t.rem -= dt; const fin = t.rem <= 0; if (fin) { t.rem = 0; t.st = 'done'; changed = true; }
       /* period over: pause at the scoreboard's 0:00, restart manually */
       const pz = !fin && t.pz != null && t.rem <= t.pz;
-      if (pz) { t.rem = t.pz; delete t.pz; t.st = 'wait'; t.paused = true; changed = true; toast('Period over: ' + t.label + ' paused at ' + fmtT(t.rem) + ', restart manually'); }
+      if (pz) { t.rem = t.pz; delete t.pz; t.st = 'wait'; t.paused = true; changed = true; toast(tr('Period over: {name} paused at {time}, restart manually', {name: t.label, time: fmtT(t.rem)})); }
       const el = document.querySelector('[data-tid="' + t.id + '"]');
       if (el) { el.className = 'tm ' + tmClass(t); el.querySelector('.tt').textContent = fmtT(t.rem); if (fin || pz) { el.firstElementChild.innerHTML = tmLabel(t); el.querySelector('.tmb').innerHTML = tmBtns(t); } }
     });
     if (had && !g.tm.some(t => t.st === 'run')) {
       g.clk = false; changed = true;
-      const b = document.querySelector('.clk'); if (b) { b.className = 'clk stop'; b.textContent = 'Play stopped (tap when play resumes)'; }
+      const b = document.querySelector('.clk'); if (b) { b.className = 'clk stop'; b.textContent = tr('Play stopped (tap when play resumes)'); }
     }
     if (changed) save();
   }
@@ -1255,7 +1499,7 @@ async function boot() {
     DEF = d;
   } catch (e) { defaultsOK = false; }
   S = load(); render(); readVer();
-  if (!defaultsOK) toast('defaults.json could not be loaded, using minimal built-in defaults');
+  if (!defaultsOK) toast(tr('defaults.json could not be loaded, using minimal built-in defaults'));
 }
 boot();
 </script>

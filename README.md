@@ -28,6 +28,7 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 - **Roster import**: paste a table copied from Word, a PDF or a web page.
 - **Team list order**: teams are grouped by sport in the Teams tab, alphabetically within each sport. The Games list shows the sport as a label on every game.
 - **Team roster order**: in the Teams tab the roster can be sorted by number (default, players without number last) or by last name. This only changes the display.
+- **Languages**: English and German. By default the app follows the browser language, it can be changed under Data > Language. Sports, cards, tags and the default schedule from `defaults.json` stay as they are (English), and so does everything you typed yourself. New languages are added as another dictionary next to `DE` in `index.html`.
 - **Current time** with seconds is always visible.
 - Works offline once installed, keeps the screen awake during the game where the browser supports it.
 
