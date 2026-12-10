@@ -47,7 +47,8 @@ h3{margin:0 0 8px;font-size:16px}
 .team{display:block;width:100%;text-align:left;margin-bottom:6px}
 .pl{display:grid;grid-template-columns:70px auto minmax(110px,1.7fr) minmax(80px,1fr) 44px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 .ci{display:grid;grid-template-columns:44px 60px auto minmax(110px,1.7fr) minmax(80px,1fr) 40px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
-.ci.off{opacity:.45}
+.ci.off,.cc.off{opacity:.45}
+.cc{display:grid;grid-template-columns:44px minmax(110px,1fr) 40px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 .fl{display:flex;gap:4px;flex-wrap:wrap}
 .fb{padding:0 6px;min-height:40px;min-width:36px;font-weight:700}
 .chk{padding:0;width:40px;height:40px;min-height:40px;font-size:20px}
@@ -270,7 +271,6 @@ const DE = {
   "+ Sport": "+ Sportart",
   "Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.": "Änderungen gelten für neue Spiele. Bestehende Spiele behalten ihre Einstellungen, außer den Spieler-Tags, die immer der Sportart folgen.",
   "No officials entered": "Keine Schiedsrichter eingetragen",
-  "No coaches entered": "Keine Trainer eingetragen",
   "Nobody checked in for {name}": "Niemand eingecheckt bei {name}",
   "{n} checked in without number": "{n} eingecheckt ohne Nummer",
   "Duplicate number {list}": "Doppelte Nummer {list}",
@@ -397,7 +397,13 @@ const DE = {
   "Clock ↓ counts down": "Uhr ↓ zählt runter",
   "Clock ↑ per period": "Uhr ↑ pro Periode",
   "Clock ↑ whole game": "Uhr ↑ ganzes Spiel",
-  "Special {score} types, comma separated (e.g. Penalty corner, Home run; empty = regular only)": "Spezielle {score}-Typen, kommagetrennt (z. B. Strafecke, Home Run; leer = nur reguläre)"
+  "Special {score} types, comma separated (e.g. Penalty corner, Home run; empty = regular only)": "Spezielle {score}-Typen, kommagetrennt (z. B. Strafecke, Home Run; leer = nur reguläre)",
+  "No coaches checked in": "Kein Trainer eingecheckt",
+  "numbers added to {n} existing players": "Nummern bei {n} bestehenden Spielern ergänzt",
+  "+ Coach": "+ Trainer",
+  "Order": "Reihenfolge",
+  "Applies to Check-in and Intro.": "Gilt für Check-in und Intro.",
+  "Order of the tabs": "Reihenfolge der Tabs"
 };
 const $ = s => document.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -478,6 +484,7 @@ function migrate(S) {
     upgrade(g.sp, g.sport);
     if (!g.plan) g.plan = mkPlan(g.sport, S);
     if (g.ref == null) g.ref = '';
+    ['home', 'away'].forEach(sd => { if (!Array.isArray(g[sd].coaches)) g[sd].coaches = mkCoaches(g[sd].staff); });
   });
   /* teams without a sport get the one of their latest game (games are stored newest first) */
   S.teams.forEach(t => {
@@ -582,7 +589,7 @@ function tagBtn(tags, c, on, attrs) {
 const numOf = e => (e.n === '' || e.n == null || isNaN(parseInt(e.n, 10))) ? 1e9 : parseInt(e.n, 10);
 function ordered(list, tags) {
   const top = e => (S.ui.prio && e.f.some(c => tagOf(tags, c) && tagOf(tags, c).top)) ? 0 : 1;
-  return [...list].sort((a, b) => (top(a) - top(b)) || (numOf(a) - numOf(b)) || a.name.localeCompare(b.name));
+  return [...list].sort((a, b) => (top(a) - top(b)) || (numOf(a) - numOf(b)) || ((a.name === '') - (b.name === '')) || a.name.localeCompare(b.name));
 }
 function dupSet(list) {
   const c = {}; list.filter(e => e.on !== false && e.n).forEach(e => { c[e.n] = (c[e.n] || 0) + 1; });
@@ -639,6 +646,8 @@ function startWaiting(g, onlyId) {
   });
 }
 const hms = ts => { const d = new Date(ts); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':'); };
+const splitNames = s => String(s || '').split(/[,\/\n]+/).map(x => x.trim()).filter(Boolean);
+const mkCoaches = s => splitNames(s).map(n => ({id: uid(), name: n, on: true}));
 const refs = g => String(g.ref || '').split(/[,\/\n]+/).map(s => s.trim()).filter(Boolean);
 function arm(el, txt) {
   if (el.dataset.armed === '1') return true;
@@ -882,7 +891,7 @@ function ciIssues(g) {
   if (!refs(g).length) out.push({k: 'ref', t: tr('No officials entered')});
   ['away', 'home'].forEach(sd => {
     const L = g.roster[sd], on = L.filter(e => e.on), nm = g[sd].name;
-    if (!String(g[sd].staff || '').trim()) out.push({k: sd, t: tr('No coaches entered')});
+    if (!g[sd].coaches.some(c => c.on && c.name.trim())) out.push({k: sd, t: tr('No coaches checked in')});
     if (!on.length) { out.push({k: sd, t: tr('Nobody checked in for {name}', {name: nm})}); return; }
     const nn = on.filter(e => !String(e.n).trim()).length, dups = dupSet(L);
     if (nn) out.push({k: sd, t: tr('{n} checked in without number', {n: nn})});
@@ -891,25 +900,34 @@ function ciIssues(g) {
   return out;
 }
 function ciSide(g, side) {
-  const L = g.roster[side], tags = gameTags(g), dups = dupSet(L), on = L.filter(e => e.on).length;
-  const rows = L.map(e => '<div class="ci ' + (e.on ? '' : 'off') + '"><button class="chk ' + (e.on ? 'on' : '') + '" data-act="ci-on" data-side="' + side + '" data-id="' + e.id + '">' + (e.on ? '✓' : '') + '</button>' +
+  const L = g.roster[side], tags = gameTags(g), dups = dupSet(L), on = L.filter(e => e.on).length, C = g[side].coaches, sp = spOf(g);
+  /* same order as in the Intro tab (priority tags, number), coaches before or after the players as set for the game */
+  const rows = ordered(L, tags).map(e => '<div class="ci ' + (e.on ? '' : 'off') + '"><button class="chk ' + (e.on ? 'on' : '') + '" data-act="ci-on" data-side="' + side + '" data-id="' + e.id + '">' + (e.on ? '✓' : '') + '</button>' +
     '<input class="' + (e.on && dups.has(e.n) ? 'dup' : '') + '" inputmode="numeric" placeholder="' + tr('No.') + '" value="' + esc(e.n) + '" data-inp="ci-f" data-rr="1" data-k="n" data-side="' + side + '" data-id="' + e.id + '">' +
     '<span class="fl">' + tags.map(t => tagBtn(tags, t.code, e.f.includes(t.code), 'data-act="ci-flag" data-f="' + esc(t.code) + '" data-side="' + side + '" data-id="' + e.id + '"')).join('') + '</span>' +
     '<input placeholder="' + tr('Name') + '" value="' + esc(e.name) + '" data-inp="ci-f" data-k="name" data-side="' + side + '" data-id="' + e.id + '">' +
     '<input placeholder="' + tr('Say as') + '" value="' + esc(e.ph || '') + '" data-inp="ci-f" data-k="ph" data-side="' + side + '" data-id="' + e.id + '">' +
     '<button data-act="ci-del" data-side="' + side + '" data-id="' + e.id + '">×</button></div>').join('');
+  const cn = C.filter(c => c.on).length;
+  const crow = c => '<div class="cc ' + (c.on ? '' : 'off') + '"><button class="chk ' + (c.on ? 'on' : '') + '" data-act="co-on" data-side="' + side + '" data-id="' + c.id + '">' + (c.on ? '✓' : '') + '</button>' +
+    '<input placeholder="' + tr('Name') + '" value="' + esc(c.name) + '" data-inp="gc" data-side="' + side + '" data-id="' + c.id + '"><button data-act="co-del" data-side="' + side + '" data-id="' + c.id + '">×</button></div>';
+  const coachBlock = '<h3 style="margin:14px 0 6px">' + tr('Coaches / staff') + ' <span class="mute small">' + tr('{on} of {n} present', {on: cn, n: C.length}) + '</span></h3>' + C.map(crow).join('') +
+    '<div class="row" style="margin-top:8px"><button data-act="co-add" data-side="' + side + '">' + tr('+ Coach') + '</button></div>';
+  const players = '<div style="margin-top:8px">' + rows + '</div><div class="row" style="margin-top:8px"><button data-act="ci-add" data-side="' + side + '">' + tr('+ Player') + '</button><button data-act="ci-save" data-side="' + side + '">' + tr('Save numbers to team') + '</button></div>';
   return '<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="color:var(--' + side + ');margin:0">' + (side === 'home' ? tr('Home') : tr('Away')) + ': ' + esc(g[side].name) + ' <span class="mute small">' + tr('{on} of {n} present', {on: on, n: L.length}) + '</span></h3>' +
     (L.length ? '<button data-act="ci-all" data-side="' + side + '" data-v="' + (on < L.length ? '1' : '0') + '">' + (on < L.length ? tr('Activate all') : tr('Deactivate all')) + '</button>' : '') + '</div>' +
-    '<label>' + tr('Coaches / staff') + '</label><input value="' + esc(g[side].staff) + '" data-inp="gs" data-side="' + side + '">' +
-    '<div style="margin-top:8px">' + rows + '</div>' +
-    '<div class="row" style="margin-top:8px"><button data-act="ci-add" data-side="' + side + '">' + tr('+ Player') + '</button><button data-act="ci-sort" data-side="' + side + '">' + tr('Sort by number') + '</button><button data-act="ci-save" data-side="' + side + '">' + tr('Save numbers to team') + '</button></div></div>';
+    (sp.coachFirst ? coachBlock + players : players + coachBlock) + '</div>';
 }
 function viewCheckin() {
   const g = cur(), issues = ciIssues(g), side = ['ref', 'away', 'home'].includes(S.ui.ci) ? S.ui.ci : 'ref';
   const bad = k => issues.some(i => i.k === k);
   const item = (k, label, sub) => '<button class="team ' + (side === k ? 'on' : '') + (bad(k) ? ' warn' : '') + '" data-act="ciside" data-side="' + k + '">' + (bad(k) ? '<span class="wi">⚠</span>' : '') + label + ' <span class="mute small">' + sub + '</span></button>';
   const cnt = sd => g.roster[sd].filter(e => e.on).length + '/' + g.roster[sd].length;
-  const list = item('ref', tr('Officials'), '(' + refs(g).length + ')') + item('away', tr('Away') + ': ' + esc(g.away.name), '(' + cnt('away') + ')') + item('home', tr('Home') + ': ' + esc(g.home.name), '(' + cnt('home') + ')');
+  const sp = spOf(g), items = {ref: item('ref', tr('Officials'), '(' + refs(g).length + ')'), away: item('away', tr('Away') + ': ' + esc(g.away.name), '(' + cnt('away') + ')'), home: item('home', tr('Home') + ': ' + esc(g.home.name), '(' + cnt('home') + ')')};
+  /* one place for the order that applies to Check-in and Intro */
+  const list = sp.introOrder.map(k => items[k]).join('') + '<div class="card" style="margin-top:12px"><h3>' + tr('Order') + '</h3><div class="mute small" style="margin-bottom:8px">' + tr('Applies to Check-in and Intro.') + '</div>' +
+    '<label style="margin-top:0">' + tr('Order of the tabs') + '</label><select data-inp="gorder" title="' + tr('Intro order') + '" aria-label="' + tr('Intro order') + '">' + orderOpts(sp.introOrder) + '</select>' +
+    '<div class="row" style="margin-top:8px"><button class="' + (S.ui.prio ? 'on' : '') + '" data-act="prio">' + tr('Priority tags first') + '</button><button class="' + (sp.coachFirst ? 'on' : '') + '" data-act="coachfirst">' + tr('Coaches first') + '</button></div></div>';
   const msgs = issues.filter(i => i.k === side).map(i => '<div class="warnbox">⚠ ' + esc(i.t) + '. ' + tr('This is only a hint, you can continue anyway.') + '</div>').join('');
   const body = side === 'ref'
     ? '<div class="card"><label style="margin-top:0">' + tr('Officials / referees (comma separated)') + '</label><input value="' + esc(g.ref) + '" data-inp="g" data-k="ref" data-rr="1"></div>'
@@ -932,12 +950,12 @@ function viewPlan() {
     '<div class="card"><button data-act="p-tpl">' + tr('Save as template for {sport}', {sport: esc(spOf(g).name)}) + '</button><div class="mute small" style="margin-top:6px">' + tr('New {sport} games start with this schedule (all three parts).', {sport: esc(spOf(g).name)}) + '</div></div></div></div>';
 }
 
-const staffList = (g, side) => String(g[side].staff || '').split(/[,\/\n]+/).map(x => x.trim()).filter(Boolean);
+const staffList = (g, side) => g[side].coaches.filter(c => c.on && c.name.trim());
 function preItems(g) { return [{id: 'match', t: g.home.name + ' vs ' + g.away.name, d: ''}].concat(g.plan.pre); }
 function introIds(g, side) {
   if (side === 'pre') return preItems(g).map(i => 'pre:' + i.id);
   if (side === 'ref') return refs(g).map((_, i) => 'ref:' + i);
-  const co = staffList(g, side).map((_, i) => 'coach:' + side + ':' + i), pl = ordered(g.roster[side].filter(e => e.on), gameTags(g)).map(e => e.id);
+  const co = staffList(g, side).map(c => 'coach:' + side + ':' + c.id), pl = ordered(g.roster[side].filter(e => e.on), gameTags(g)).map(e => e.id);
   return spOf(g).coachFirst ? co.concat(pl) : pl.concat(co);
 }
 function viewIntro() {
@@ -945,10 +963,7 @@ function viewIntro() {
   const sp = spOf(g), tab = (k, t) => '<button class="' + (side === k ? 'on' : '') + '" data-act="iside" data-side="' + k + '">' + t + '</button>';
   const tabName = {ref: tr('Officials'), away: tr('Away') + ': ' + esc(g.away.name), home: tr('Home') + ': ' + esc(g.home.name)};
   const tabs = '<div class="row" style="margin-bottom:10px">' + tab('pre', tr('Pre-game')) + sp.introOrder.map(k => tab(k, tabName[k])).join('') + '<span class="grow"></span>' +
-    (side !== 'ref' && side !== 'pre' ? '<button class="' + (sp.coachFirst ? 'on' : '') + '" data-act="coachfirst">' + tr('Coaches first') + '</button>' : '') +
-    (side === 'pre' || side === 'ref' ? '' : '<button class="' + (S.ui.prio ? 'on' : '') + '" data-act="prio">' + tr('Priority tags first') + '</button>') +
     '<button data-act="nextside" title="' + tr('Position of the Announce next button') + '" aria-label="' + tr('Position of the Announce next button') + '">' + tr('Button: ') + (S.ui.nextLeft ? tr('left') : tr('right')) + '</button>' +
-    '<select style="width:auto" data-inp="gorder" title="' + tr('Intro order') + '" aria-label="' + tr('Intro order') + '">' + orderOpts(sp.introOrder) + '</select>' +
     '<button data-act="annreset" title="' + tr('Reset checks') + '" aria-label="' + tr('Reset checks') + '">' + ico('reset') + '</button></div>';
   if (side === 'pre') {
     return tabs + preItems(g).map(i => '<button class="intro ' + (g.ann['pre:' + i.id] ? 'done' : '') + '" data-act="ann" data-id="pre:' + i.id + '"><span><span class="nm">' + esc(i.t || tr('(untitled)')) + '</span>' + (i.d ? '<div class="dt">' + esc(i.d) + '</div>' : '') + '</span></button>').join('') +
@@ -962,7 +977,7 @@ function viewIntro() {
   const tags = gameTags(g), L = ordered(g.roster[side].filter(e => e.on), tags);
   /* tags come first, right before the number ("captain with the 11"); the tag column has a fixed width so the numbers line up */
   const tw = Math.max(0, ...L.map(e => shownF(tags, e.f).length)), tgs = html => tw ? '<span class="tgs" style="min-width:' + (tw * 50 + (tw - 1) * 6) + 'px">' + html + '</span>' : '';
-  const coaches = staffList(g, side).map((n, i) => '<button class="intro ' + (g.ann['coach:' + side + ':' + i] ? 'done' : '') + '" data-act="ann" data-id="coach:' + side + ':' + i + '">' + tgs('') + '<span class="n" style="font-size:22px;color:var(--mute)">' + tr('Coach') + '</span><span class="nm">' + esc(n) + '</span></button>').join('');
+  const coaches = staffList(g, side).map(c => '<button class="intro ' + (g.ann['coach:' + side + ':' + c.id] ? 'done' : '') + '" data-act="ann" data-id="coach:' + side + ':' + c.id + '">' + tgs('') + '<span class="n" style="font-size:22px;color:var(--mute)">' + tr('Coach') + '</span><span class="nm">' + esc(c.name) + '</span></button>').join('');
   const rows = L.map(e => '<button class="intro ' + (g.ann[e.id] ? 'done' : '') + '" data-act="ann" data-id="' + e.id + '">' + tgs(shownF(tags, e.f).map(c => badge(tags, c)).join('')) + '<span class="n">' + esc(e.n || '–') + '</span><span><span class="nm">' + esc(e.name) + '</span>' +
     (e.ph ? '<div class="ph">' + esc(e.ph) + '</div>' : '') + '</span></button>').join('') || '<div class="mute">' + tr('No players marked as present.') + '</div>';
   return tabs + (sp.coachFirst ? coaches + rows : rows + coaches);
@@ -1191,10 +1206,22 @@ const acts = {
     if (m === 'new' && !typed && !r.team) { impName = ''; toast(tr('Please enter a team name')); if ($('#impname')) $('#impname').focus(); return; }
     if (!r.players.length && !empty) { impMsg = '<div class="warnbox">' + tr('No players recognised.') + '</div>'; render(); return; }
     const mk = p => ({id: uid(), name: p.name, n: p.n, f: p.f.slice(), ph: ''});
+    let added = 0, upd = 0;
     if (m === 'new' || !t) { t = {id: uid(), sport: sportId, name: typed || r.team, staff: r.staff.join(', '), players: r.players.map(mk)}; S.teams.push(t); S.ui.team = t.id; impName = ''; }
     else if (m === 'replace') { t.players = r.players.map(mk); if (r.staff.length) t.staff = r.staff.join(', '); }
-    else { const have = new Set(t.players.map(p => p.n + '|' + p.name.toLowerCase())); r.players.forEach(p => { if (!have.has(p.n + '|' + p.name.toLowerCase())) t.players.push(mk(p)); }); }
-    impMsg = empty ? '' : '<div class="okbox">' + tr('{n} players imported', {n: r.players.length}) + (r.staff.length ? ', ' + tr('coaches: {names}', {names: esc(r.staff.join(', '))}) : '') + '.</div>' + r.warn.map(w => '<div class="warnbox">' + esc(w) + '</div>').join('');
+    else {
+      /* same name and number: already there. Same name, existing player without number: the number is added to that player.
+         Same name with another number: a second player. Same name without number while the name exists: nothing to add. */
+      const tags = teamTags(t), same = (x, p) => x.name.toLowerCase() === p.name.toLowerCase();
+      r.players.forEach(p => {
+        if (t.players.some(x => same(x, p) && x.n === p.n)) return;
+        const bare = p.n ? t.players.find(x => same(x, p) && !x.n) : null;
+        if (bare) { bare.n = p.n; bare.f = normF(bare.f.concat(p.f), tags); upd++; return; }
+        if (!p.n && t.players.some(x => same(x, p))) return;
+        t.players.push(mk(p)); added++;
+      });
+    }
+    impMsg = empty ? '' : '<div class="okbox">' + tr('{n} players imported', {n: m === 'append' ? added : r.players.length}) + (upd ? ', ' + tr('numbers added to {n} existing players', {n: upd}) : '') + (r.staff.length ? ', ' + tr('coaches: {names}', {names: esc(r.staff.join(', '))}) : '') + '.</div>' + r.warn.map(w => '<div class="warnbox">' + esc(w) + '</div>').join('');
     save(); render();
   },
   /* settings */
@@ -1241,7 +1268,7 @@ const acts = {
     const d = S.ui.draft, th = S.teams.find(t => t.id === d.home), ta = S.teams.find(t => t.id === d.away), sp = S.sports.find(s => s.id === d.sport) || S.sports[0];
     if (!th || !ta || th === ta) { toast(tr('Please choose two different teams')); return; }
     const mk = t => t.players.map(p => ({id: uid(), tp: p.id, name: p.name, n: p.n, f: p.f.slice(), ph: p.ph || '', on: false}));
-    const g = {id: uid(), sport: sp.id, sp: clone(sp), date: d.date, home: {tid: th.id, name: th.name, staff: th.staff || ''}, away: {tid: ta.id, name: ta.name, staff: ta.staff || ''},
+    const g = {id: uid(), sport: sp.id, sp: clone(sp), date: d.date, home: {tid: th.id, name: th.name, coaches: mkCoaches(th.staff)}, away: {tid: ta.id, name: ta.name, coaches: mkCoaches(ta.staff)},
       roster: {home: mk(th), away: mk(ta)}, ref: '', plan: mkPlan(sp.id, S), ann: {}, chk: {}, ev: [], tm: [], per: 1, clk: false};
     S.games.unshift(g); S.cur = g.id; S.ui.side = 'pre'; S.ui.view = 'plan'; save(); render();
   },
@@ -1261,6 +1288,9 @@ const acts = {
   /* check-in */
   plside(el) { S.ui.pl = el.dataset.p; save(); render(); },
   ciside(el) { S.ui.ci = el.dataset.side; save(); render(); },
+  'co-on'(el) { const c = cur()[el.dataset.side].coaches.find(x => x.id === el.dataset.id); c.on = !c.on; save(); render(); },
+  'co-add'(el) { cur()[el.dataset.side].coaches.push({id: uid(), name: '', on: true}); save(); render(); },
+  'co-del'(el) { if (!arm(el)) return; const g = cur(), sd = el.dataset.side; g[sd].coaches = g[sd].coaches.filter(c => c.id !== el.dataset.id); save(); render(); },
   'ci-all'(el) { const v = el.dataset.v === '1'; cur().roster[el.dataset.side].forEach(e => { e.on = v; }); save(); render(); },
   'ci-on'(el) { const e = findE(cur(), el.dataset.side, el.dataset.id); e.on = !e.on; save(); render(); },
   'ci-flag'(el) { const g = cur(), e = findE(g, el.dataset.side, el.dataset.id); e.f = toggleF(e.f, el.dataset.f, gameTags(g)); save(); render(); },
@@ -1406,7 +1436,7 @@ const inps = {
   tp(el) { team().players.find(p => p.id === el.dataset.id)[el.dataset.k] = el.value; },
   'ci-f'(el) { findE(cur(), el.dataset.side, el.dataset.id)[el.dataset.k] = el.value; },
   g(el) { cur()[el.dataset.k] = el.value; },
-  gs(el) { cur()[el.dataset.side].staff = el.value; },
+  gc(el) { cur()[el.dataset.side].coaches.find(c => c.id === el.dataset.id).name = el.value; },
   pi(el) { planItem(cur(), el.dataset.ph, el.dataset.id)[el.dataset.k] = el.value; },
   tag(el) { sportById(el.dataset.id).tags[+el.dataset.i][el.dataset.k] = el.value.trim(); },
   tsport(el) { team().sport = el.value; },
