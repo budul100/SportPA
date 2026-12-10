@@ -36,7 +36,7 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 
 1. Open the app (see *Deployment* below) and add it to your home screen.
 2. **Teams**: import or create two teams. *Data > Add sample teams* gives you two fictional ones to try things out.
-3. **Games**: choose sport, home and away team, create the game.
+3. **Games**: choose sport, then home and away team (only the teams of that sport are offered), create the game.
 4. Work through the tabs: **Schedule**, **Check-in**, **Intro**, **Game**.
 
 ## Roster import

@@ -410,7 +410,8 @@ const DE = {
   "Officials in the middle": "Schiedsrichter in der Mitte",
   "Officials last": "Schiedsrichter zuletzt",
   "Home first": "Heim zuerst",
-  "Away first": "Gast zuerst"
+  "Away first": "Gast zuerst",
+  "Replace the template? Tap again": "Vorlage ersetzen? Nochmal tippen"
 };
 const $ = s => document.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -786,8 +787,9 @@ function viewGames() {
   const d = S.ui.draft;
   /* teams of the selected sport first, all others stay selectable */
   const opts = (list, sel) => list.map(t => '<option value="' + t.id + '"' + (t.id === sel ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('');
-  const own = S.teams.filter(t => t.sport === d.sport), other = S.teams.filter(t => t.sport !== d.sport);
-  const opt = sel => '<option value="">' + tr('Choose team') + '</option>' + opts(own, sel) + (other.length ? '<optgroup label="' + tr('Other sports') + '">' + opts(other, sel) + '</optgroup>' : '');
+  /* only the teams of the chosen sport */
+  const own = S.teams.filter(t => sportById(t.sport).id === d.sport).sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'}));
+  const opt = sel => '<option value="">' + tr('Choose team') + '</option>' + opts(own, sel);
   const list = S.games.map(g => '<div class="card row"><div class="grow"><b>' + esc(g.home.name) + ' vs ' + esc(g.away.name) + '</b><span class="sppill">' + esc(spOf(g).name) + '</span><div class="mute small">' + esc(g.date) + (spOf(g).scoring ? ' · ' + score(g, 'home') + ':' + score(g, 'away') : '') + '</div></div>' +
     '<button class="pri" data-act="gsel" data-id="' + g.id + '" title="' + tr('Open game') + '" aria-label="' + tr('Open game') + '">' + ico('play') + '</button><button class="danger" data-act="gdel" data-id="' + g.id + '" title="' + tr('Delete game') + '" aria-label="' + tr('Delete game') + '">' + ico('x') + '</button></div>').join('') || '<div class="mute">' + tr('No games yet.') + '</div>';
   return '<h2>' + tr('Games') + '</h2><div class="grid2"><div><div class="card"><h3>' + tr('New game') + '</h3>' +
@@ -1289,7 +1291,7 @@ const acts = {
   'p-del'(el) { if (!arm(el)) return; const g = cur(); g.plan[el.dataset.ph] = g.plan[el.dataset.ph].filter(i => i.id !== el.dataset.id); save(); render(); },
   'p-up'(el) { const a = cur().plan[el.dataset.ph], i = a.findIndex(x => x.id === el.dataset.id); if (i > 0) { [a[i - 1], a[i]] = [a[i], a[i - 1]]; save(); render(); } },
   'p-down'(el) { const a = cur().plan[el.dataset.ph], i = a.findIndex(x => x.id === el.dataset.id); if (i < a.length - 1) { [a[i + 1], a[i]] = [a[i], a[i + 1]]; save(); render(); } },
-  'p-tpl'() { const g = cur(); S.templates[g.sport] = clone(g.plan); save(); toast(tr('Saved as template for {sport}', {sport: spOf(g).name})); },
+  'p-tpl'(el) { if (!arm(el, tr('Replace the template? Tap again'))) return; const g = cur(); S.templates[g.sport] = clone(g.plan); save(); toast(tr('Saved as template for {sport}', {sport: spOf(g).name})); },
   'p-qadd'() { const g = cur(), v = $('#qa').value.trim(); if (!v) return; g.plan[S.ui.phase].push({id: uid(), t: v, d: ''}); save(); render(); },
   phase(el) { S.ui.phase = el.dataset.p; save(); render(); },
   rchk(el) { const g = cur(), k = rKey(g, S.ui.phase, el.dataset.id); g.chk[k] = !g.chk[k]; save(); render(); },
@@ -1477,7 +1479,7 @@ document.addEventListener('input', e => { const el = e.target, h = el.dataset &&
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.id === 'impfile' && el.files[0]) { el.files[0].text().then(importJson); return; }
-  if (el.dataset && el.dataset.inp === 'draft') { inps.draft(el); save(); if (el.dataset.k === 'sport') render(); return; }
+  if (el.dataset && el.dataset.inp === 'draft') { inps.draft(el); save(); if (el.dataset.k === 'sport') { ['home', 'away'].forEach(k => { const t = S.teams.find(x => x.id === S.ui.draft[k]); if (!t || sportById(t.sport).id !== S.ui.draft.sport) S.ui.draft[k] = ''; }); save(); render(); } return; }
   if (el.dataset && el.dataset.inp === 'lang') { inps.lang(el); save(); render(); return; }
   if (el.dataset && ['tsport', 'impsport', 'gorder'].includes(el.dataset.inp)) {
     /* keep pasted but not yet imported text across the re-render */
