@@ -108,8 +108,15 @@ nav .brand{align-self:center;margin:0 6px 0 4px;font-size:18px;letter-spacing:.3
 .navr{margin-left:auto;display:flex;gap:14px;align-items:center}
 .ver{font-size:11px;color:var(--mute);opacity:.7;align-self:center;margin:0 4px 0 -2px}
 .now{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
-.nextbtn{position:fixed;right:18px;bottom:18px;z-index:30;min-height:72px;min-width:200px;font-size:22px;font-weight:700;background:var(--acc);color:#04121f;border-color:var(--acc);box-shadow:0 6px 20px #0009}
+.nextbtn{position:fixed;right:18px;bottom:18px;z-index:30;min-height:140px;min-width:300px;padding:12px 28px;font-size:34px;font-weight:800;border-radius:18px;background:var(--acc);color:#04121f;border-color:var(--acc);box-shadow:0 6px 20px #0009}
 .nextbtn.left{right:auto;left:18px}
+@media(max-width:700px){.nextbtn{min-width:0;width:calc(100vw - 36px);min-height:110px}}
+.team.warn:not(.on),nav button.warn:not(.on){border-color:var(--warn);color:#ffd98a;background:#3a2d12}
+.team.warn.on{box-shadow:inset 0 0 0 3px var(--warn)}
+.team .wi{float:right;color:var(--warn);font-weight:800}
+.team.on .wi{color:#04121f}
+.kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.kpad .kp{min-height:64px;font-size:28px;min-width:0;padding:0}
 #flash{position:fixed;inset:0;pointer-events:none;z-index:45;display:none}
 body.alarm-done #flash{display:block;animation:fdone .45s infinite alternate}
 body.alarm-warn #flash{display:block;animation:fwarn .8s infinite alternate}
@@ -177,7 +184,7 @@ const GCLK_TXT = {off: 'Game clock: off', down: 'Clock ↓ counts down', up: 'Cl
 function blank() {
   const sp = DEF.sports.find(x => x.id === DEF.defaultSport) || DEF.sports[0];
   return {teams: [], games: [], sports: clone(DEF.sports).map(normSport), templates: {}, cur: null,
-    ui: {view: 'games', team: null, setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
+    ui: {view: 'games', team: null, ci: 'ref', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
       draft: {sport: sp.id, home: '', away: '', date: today()}}};
 }
 function mkPlan(spId, S) {
@@ -499,7 +506,7 @@ function nav() {
   const v = S.ui.view, g = cur();
   const b = (k, t, ti) => '<button data-act="view" data-v="' + k + '"' + (ti ? ' title="' + ti + '" aria-label="' + ti + '"' : '') + ' class="' + (v === k ? 'on' : '') + '">' + t + '</button>';
   return '<nav><img class="brandimg" src="icon-192.png" alt="SportPA" title="SportPA"><span class="ver verv">' + esc(appVer) + '</span>' + b('teams', 'Teams') + b('games', 'Games') + '<span class="sep"></span>' +
-    (g ? b('plan', 'Schedule') + b('checkin', 'Check-in') + b('intro', 'Intro') + b('play', 'Game') : '') +
+    (g ? b('plan', 'Schedule') + (ciIssues(g).length ? '<button data-act="view" data-v="checkin" class="warn ' + (v === 'checkin' ? 'on' : '') + '" title="Check-in is incomplete" aria-label="Check-in is incomplete">Check-in ⚠</button>' : b('checkin', 'Check-in')) + b('intro', 'Intro') + b('play', 'Game') : '') +
     '<span class="sep"></span>' + b('settings', ico('gear'), 'Settings') + b('data', ico('disk'), 'Data') +
     '<span class="navr">' + (g ? '<span class="mute small">' + esc(g.home.name) + ' vs ' + esc(g.away.name) + '</span>' : '') + '<b id="now" class="now"></b></span></nav>';
 }
@@ -612,6 +619,20 @@ function viewSettings() {
     '<div class="mute small" style="margin-bottom:10px">Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.</div>' + sportCard(cur) + '</div></div>';
 }
 
+/* Completeness check for the check-in. Only a warning, it never blocks anything (things may be missing on purpose). */
+function ciIssues(g) {
+  const out = [];
+  if (!refs(g).length) out.push({k: 'ref', t: 'No officials entered'});
+  ['away', 'home'].forEach(sd => {
+    const L = g.roster[sd], on = L.filter(e => e.on), nm = g[sd].name;
+    if (!String(g[sd].staff || '').trim()) out.push({k: sd, t: 'No coaches entered'});
+    if (!on.length) { out.push({k: sd, t: 'Nobody checked in for ' + nm}); return; }
+    const nn = on.filter(e => !String(e.n).trim()).length, dups = dupSet(L);
+    if (nn) out.push({k: sd, t: nn + ' checked in without number'});
+    if (dups.size) out.push({k: sd, t: 'Duplicate number ' + [...dups].join(', ')});
+  });
+  return out;
+}
 function ciSide(g, side) {
   const L = g.roster[side], tags = gameTags(g), dups = dupSet(L), on = L.filter(e => e.on).length;
   const rows = L.map(e => '<div class="ci ' + (e.on ? '' : 'off') + '"><button class="chk ' + (e.on ? 'on' : '') + '" data-act="ci-on" data-side="' + side + '" data-id="' + e.id + '">' + (e.on ? '✓' : '') + '</button>' +
@@ -623,13 +644,22 @@ function ciSide(g, side) {
   return '<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="color:var(--' + side + ');margin:0">' + (side === 'home' ? 'Home' : 'Away') + ': ' + esc(g[side].name) + ' <span class="mute small">' + on + ' of ' + L.length + ' present</span></h3>' +
     (L.length ? '<button data-act="ci-all" data-side="' + side + '" data-v="' + (on < L.length ? '1' : '0') + '">' + (on < L.length ? 'Activate all' : 'Deactivate all') + '</button>' : '') + '</div>' +
     '<label>Coaches / staff</label><input value="' + esc(g[side].staff) + '" data-inp="gs" data-side="' + side + '">' +
-    (dups.size ? '<div class="warnbox">Duplicate number: ' + [...dups].map(esc).join(', ') + '</div>' : '') + '<div style="margin-top:8px">' + rows + '</div>' +
+    '<div style="margin-top:8px">' + rows + '</div>' +
     '<div class="row" style="margin-top:8px"><button data-act="ci-add" data-side="' + side + '">+ Player</button><button data-act="ci-sort" data-side="' + side + '">Sort by number</button><button data-act="ci-save" data-side="' + side + '">Save numbers to team</button></div></div>';
 }
 function viewCheckin() {
-  const g = cur();
-  return '<h2>Check-in</h2><div class="card"><label style="margin-top:0">Officials / referees (comma separated)</label><input value="' + esc(g.ref) + '" data-inp="g" data-k="ref"></div>' +
-    '<div class="grid2">' + ciSide(g, 'away') + ciSide(g, 'home') + '</div>';
+  const g = cur(), issues = ciIssues(g), side = ['ref', 'away', 'home'].includes(S.ui.ci) ? S.ui.ci : 'ref';
+  const bad = k => issues.some(i => i.k === k);
+  const item = (k, label, sub) => '<button class="team ' + (side === k ? 'on' : '') + (bad(k) ? ' warn' : '') + '" data-act="ciside" data-side="' + k + '">' + (bad(k) ? '<span class="wi">⚠</span>' : '') + label + ' <span class="mute small">' + sub + '</span></button>';
+  const cnt = sd => g.roster[sd].filter(e => e.on).length + '/' + g.roster[sd].length;
+  const list = item('ref', 'Officials', '(' + refs(g).length + ')') + item('away', 'Away: ' + esc(g.away.name), '(' + cnt('away') + ')') + item('home', 'Home: ' + esc(g.home.name), '(' + cnt('home') + ')');
+  const msgs = issues.filter(i => i.k === side).map(i => '<div class="warnbox">⚠ ' + esc(i.t) + '. This is only a hint, you can continue anyway.</div>').join('');
+  const body = side === 'ref'
+    ? '<div class="card"><label style="margin-top:0">Officials / referees (comma separated)</label><input value="' + esc(g.ref) + '" data-inp="g" data-k="ref" data-rr="1"></div>'
+    : ciSide(g, side);
+  const other = issues.filter(i => i.k !== side).length;
+  return '<h2>Check-in</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + list + '</div><div>' + msgs +
+    (other ? '<div class="mute small" style="margin-bottom:8px">⚠ ' + other + ' more hint' + (other > 1 ? 's' : '') + ' on the other tabs.</div>' : '') + body + '</div></div>';
 }
 
 function viewPlan() {
@@ -758,14 +788,17 @@ function rbPanel(g) {
     items.map(i => { const d = g.chk[rKey(g, ph, i.id)]; return '<div class="ritem ' + (d ? 'done' : '') + '" data-act="rchk" data-id="' + i.id + '"><span class="badge">' + (d ? '✓' : '') + '</span><div><div class="rt">' + esc(i.t || '(untitled)') + '</div>' + (i.d ? '<div class="rd">' + esc(i.d) + '</div>' : '') + '</div></div>'; }).join('') +
     '<div class="row" style="margin-top:8px"><input id="qa" class="grow" style="width:auto" placeholder="Add item ..."><button data-act="p-qadd" title="Add item" aria-label="Add item">' + ico('plus') + '</button></div></div>';
 }
+/* Game time entry as a card in the right column: display plus a 3x4 numeric keypad */
 function clockRow(sp) {
-  if (sp.gclk === 'off') return '';
+  if (sp.gclk === 'off' || S.ui.mode !== 'pen') return '';
   const d = String(S.ui.gc || '').replace(/\D/g, '').slice(-4), bad = d && gcParse(d) === null;
   const shown = d ? parseInt(d.slice(0, -2) || '0', 10) + ':' + d.slice(-2).padStart(2, '0') : '–:––';
-  const kp = '1234567890'.split('').map(k => '<button class="kp" data-act="kp" data-k="' + k + '">' + k + '</button>').join('');
-  return '<div class="row" style="flex-basis:100%"><span class="mute small">Game time</span><b class="gcv' + (d ? '' : ' mute') + '"' + (bad ? ' style="color:var(--bad)"' : '') + '>' + shown + '</b>' + kp +
-    '<button class="kp" data-act="kp" data-k="x" title="Delete digit" aria-label="Delete digit">⌫</button>' +
-    '<span class="mute small" style="margin-left:auto">Period</span><input type="number" inputmode="numeric" min="0" style="width:64px" value="' + (sp.perMin || '') + '" placeholder="0" data-inp="gsp"><span class="mute small">min</span></div>';
+  const key = (k, t, ti) => '<button class="kp" data-act="kp" data-k="' + k + '"' + (ti ? ' title="' + ti + '" aria-label="' + ti + '"' : '') + '>' + t + '</button>';
+  const kp = '123456789'.split('').map(k => key(k, k)).join('') + key('x', '⌫', 'Delete digit') + key('0', '0') + key('c', 'C', 'Clear');
+  return '<div class="card"><div class="row" style="justify-content:space-between"><span class="mute small">Game time (scoreboard)</span><b class="gcv' + (d ? '' : ' mute') + '" style="font-size:36px' + (bad ? ';color:var(--bad)' : '') + '">' + shown + '</b></div>' +
+    (bad ? '<div class="small" style="color:var(--bad)">Seconds must be below 60</div>' : '') +
+    '<div class="kpad">' + kp + '</div>' +
+    '<div class="row" style="margin-top:8px"><span class="mute small">Period</span><input type="number" inputmode="numeric" min="0" style="width:72px" value="' + (sp.perMin || '') + '" placeholder="0" data-inp="gsp"><span class="mute small">min</span></div></div>';
 }
 function viewPlay() {
   const g = cur(), sp = spOf(g);
@@ -799,7 +832,7 @@ function viewPlay() {
       sp.cards.map(k => '<button style="border-color:' + cardCol(k) + ';' + (k.id === c.id ? 'background:' + cardCol(k) + ';color:#04121f;font-weight:700' : 'color:' + cardCol(k)) + '" data-act="pcard" data-id="' + esc(k.id) + '">' + esc(k.name) + '</button>').join('') +
       (c.durs.length ? '<span class="mute small">Suspension</span>' + c.durs.map(d => '<button class="' + (S.ui.pen === d ? 'on' : '') + '" data-act="pdur" data-d="' + d + '">' + fmtDur(d) + '</button>').join('') : '<span class="mute small">No suspension</span>') +
       (c.outAt ? '<span class="mute small">' + (c.outAt === 1 ? 'Player is out' : 'Player is out at card ' + c.outAt) + '</span>' : '') +
-      '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" style="margin-left:auto" data-act="gclk">' + GCLK_TXT[sp.gclk] + '</button></div>' + clockRow(sp);
+      '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" style="margin-left:auto" data-act="gclk">' + GCLK_TXT[sp.gclk] + '</button></div>';
   }
   const modes = modesOf(sp);
   const tot = side => {
@@ -815,7 +848,7 @@ function viewPlay() {
     scoreBar +
     '<div class="row"><button class="' + (S.ui.rb ? 'on' : '') + '" data-act="rbtoggle">Schedule</button><button class="' + (S.ui.evp ? 'on' : '') + '" data-act="evtoggle">Events</button></div>' +
     sub + '</div>' +
-    '<div class="play ' + (S.ui.rb ? '' : 'norb') + '">' + col('home') + col('away') + '<aside class="side">' +
+    '<div class="play ' + (S.ui.rb ? '' : 'norb') + '">' + col('home') + col('away') + '<aside class="side">' + clockRow(sp) +
     (g.tm.length ? '<div class="card"><button class="clk ' + (g.clk ? 'run' : 'stop') + '" data-act="clk">' + (g.clk ? 'Play running (tap to stop)' : 'Play stopped (tap to resume)') + '</button><div id="timers" style="margin-top:8px">' + timersHtml(g) + '</div></div>' : '') +
     (S.ui.rb ? rbPanel(g) : '') +
     (S.ui.evp ? '<div class="card"><h3>Events</h3>' + ev + '</div>' : '') + '</aside></div>';
@@ -837,7 +870,7 @@ function viewData() {
 }
 let dataMsg = '';
 
-const VIEWS = {games: viewGames, teams: viewTeams, settings: viewSettings, plan: viewPlan, checkin: viewCheckin, intro: () => viewIntro() + '<div style="height:110px"></div><button class="nextbtn' + (S.ui.nextLeft ? ' left' : '') + '" data-act="ann-next">Announce next ▶</button>', play: viewPlay, data: viewData};
+const VIEWS = {games: viewGames, teams: viewTeams, settings: viewSettings, plan: viewPlan, checkin: viewCheckin, intro: () => viewIntro() + '<div style="height:200px"></div><button class="nextbtn' + (S.ui.nextLeft ? ' left' : '') + '" data-act="ann-next">Announce next ▶</button>', play: viewPlay, data: viewData};
 
 /* ---------- render ---------- */
 /* Grows a textarea with its content (no inner scrollbar); the page scroll position is kept */
@@ -858,6 +891,8 @@ function render() {
   window.scrollTo(0, y);
   const s2 = document.querySelector('.side'); if (s2) s2.scrollTop = sy;
   if (S.ui.view === 'play') wake();
+  /* keep toasts clear of the big Announce next button */
+  $('#toast').style.bottom = S.ui.view === 'intro' ? '180px' : '';
   updateNow(); updateAlarm();
 }
 
@@ -872,7 +907,10 @@ const planItem = (g, ph, id) => g.plan[ph].find(i => i.id === id);
 const acts = {
   view(el) {
     dataMsg = ''; if (el.dataset.v === 'play' && S.ui.view !== 'play') { if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(cur())); S.ui.gt = ''; }
+    const wasCi = S.ui.view === 'checkin', is = wasCi && cur() ? ciIssues(cur()) : [];
     S.ui.view = el.dataset.v; save(); render();
+    /* leaving an incomplete check-in only warns, it never blocks */
+    if (is.length && ['intro', 'play'].includes(el.dataset.v)) toast('Check-in incomplete: ' + is.map(i => i.t).join(' · '));
   },
   /* teams */
   tsort(el) { S.ui.tsort = el.dataset.v === 'name' ? 'name' : 'num'; save(); render(); },
@@ -957,6 +995,7 @@ const acts = {
   rreset() { const g = cur(), ph = S.ui.phase; g.plan[ph].forEach(i => { delete g.chk[rKey(g, ph, i.id)]; }); save(); render(); },
   rbtoggle() { S.ui.rb = !S.ui.rb; save(); render(); },
   /* check-in */
+  ciside(el) { S.ui.ci = el.dataset.side; save(); render(); },
   'ci-all'(el) { const v = el.dataset.v === '1'; cur().roster[el.dataset.side].forEach(e => { e.on = v; }); save(); render(); },
   'ci-on'(el) { const e = findE(cur(), el.dataset.side, el.dataset.id); e.on = !e.on; save(); render(); },
   'ci-flag'(el) { const g = cur(), e = findE(g, el.dataset.side, el.dataset.id); e.f = toggleF(e.f, el.dataset.f, gameTags(g)); save(); render(); },
@@ -1015,7 +1054,7 @@ const acts = {
   gclk() { const sp = spOf(cur()); sp.gclk = GCLK_ORDER[(GCLK_ORDER.indexOf(sp.gclk) + 1) % GCLK_ORDER.length]; S.ui.gc = ''; save(); render(); },
   kp(el) {
     const k = el.dataset.k, d = String(S.ui.gc || '');
-    S.ui.gc = k === 'x' ? d.slice(0, -1) : (d.length < 4 ? d + k : d); save(); render();
+    S.ui.gc = k === 'c' ? '' : k === 'x' ? d.slice(0, -1) : (d.length < 4 ? d + k : d); save(); render();
   },
   /* sets (or replaces) the game time of an existing penalty with the digits typed on the keypad */
   'tm-gt'(el) {
