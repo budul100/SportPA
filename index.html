@@ -403,7 +403,14 @@ const DE = {
   "+ Coach": "+ Trainer",
   "Order": "Reihenfolge",
   "Applies to Check-in and Intro.": "Gilt für Check-in und Intro.",
-  "Order of the tabs": "Reihenfolge der Tabs"
+  "Order of the tabs": "Reihenfolge der Tabs",
+  "Priority tags last": "Prioritäts-Tags zuletzt",
+  "Priority tags off": "Prioritäts-Tags aus",
+  "Officials first": "Schiedsrichter zuerst",
+  "Officials in the middle": "Schiedsrichter in der Mitte",
+  "Officials last": "Schiedsrichter zuletzt",
+  "Home first": "Heim zuerst",
+  "Away first": "Gast zuerst"
 };
 const $ = s => document.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -428,7 +435,7 @@ const GCLK_TXT = {off: 'Game clock: off', down: 'Clock ↓ counts down', up: 'Cl
 function blank() {
   const sp = DEF.sports.find(x => x.id === DEF.defaultSport) || DEF.sports[0];
   return {teams: [], games: [], sports: clone(DEF.sports).map(normSport), templates: {}, cur: null,
-    ui: {view: 'games', team: null, lang: 'auto', ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: true, side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
+    ui: {view: 'games', team: null, lang: 'auto', ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: 'first', side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
       draft: {sport: sp.id, home: '', away: '', date: today()}}};
 }
 function mkPlan(spId, S) {
@@ -509,6 +516,8 @@ function migrate(S) {
   if (S.ui.card === undefined) S.ui.card = null;
   if (S.ui.gt == null) S.ui.gt = '';
   delete S.ui.gk; /* former flag, replaced by ui.prio */
+  /* priority tags: 'first', 'last' or 'off' (older data: true / false) */
+  if (!['first', 'last', 'off'].includes(S.ui.prio)) S.ui.prio = S.ui.prio === false ? 'off' : 'first';
   return S;
 }
 let storageOK = true, appVer = '';
@@ -588,7 +597,7 @@ function tagBtn(tags, c, on, attrs) {
 }
 const numOf = e => (e.n === '' || e.n == null || isNaN(parseInt(e.n, 10))) ? 1e9 : parseInt(e.n, 10);
 function ordered(list, tags) {
-  const top = e => (S.ui.prio && e.f.some(c => tagOf(tags, c) && tagOf(tags, c).top)) ? 0 : 1;
+  const top = e => (S.ui.prio !== 'off' && e.f.some(c => tagOf(tags, c) && tagOf(tags, c).top)) ? (S.ui.prio === 'last' ? 2 : 0) : 1;
   return [...list].sort((a, b) => (top(a) - top(b)) || (numOf(a) - numOf(b)) || ((a.name === '') - (b.name === '')) || a.name.localeCompare(b.name));
 }
 function dupSet(list) {
@@ -926,8 +935,9 @@ function viewCheckin() {
   const sp = spOf(g), items = {ref: item('ref', tr('Officials'), '(' + refs(g).length + ')'), away: item('away', tr('Away') + ': ' + esc(g.away.name), '(' + cnt('away') + ')'), home: item('home', tr('Home') + ': ' + esc(g.home.name), '(' + cnt('home') + ')')};
   /* one place for the order that applies to Check-in and Intro */
   const list = sp.introOrder.map(k => items[k]).join('') + '<div class="card" style="margin-top:12px"><h3>' + tr('Order') + '</h3><div class="mute small" style="margin-bottom:8px">' + tr('Applies to Check-in and Intro.') + '</div>' +
-    '<label style="margin-top:0">' + tr('Order of the tabs') + '</label><select data-inp="gorder" title="' + tr('Intro order') + '" aria-label="' + tr('Intro order') + '">' + orderOpts(sp.introOrder) + '</select>' +
-    '<div class="row" style="margin-top:8px"><button class="' + (S.ui.prio ? 'on' : '') + '" data-act="prio">' + tr('Priority tags first') + '</button><button class="' + (sp.coachFirst ? 'on' : '') + '" data-act="coachfirst">' + tr('Coaches first') + '</button></div></div>';
+    '<div class="row"><button data-act="refpos">' + tr(['Officials first', 'Officials in the middle', 'Officials last'][sp.introOrder.indexOf('ref')]) + '</button>' +
+    '<button data-act="homefirst">' + tr(sp.introOrder.indexOf('home') < sp.introOrder.indexOf('away') ? 'Home first' : 'Away first') + '</button></div>' +
+    '<div class="row" style="margin-top:8px"><button class="' + (S.ui.prio !== 'off' ? 'on' : '') + '" data-act="prio">' + tr(S.ui.prio === 'last' ? 'Priority tags last' : S.ui.prio === 'off' ? 'Priority tags off' : 'Priority tags first') + '</button><button class="' + (sp.coachFirst ? 'on' : '') + '" data-act="coachfirst">' + tr('Coaches first') + '</button></div></div>';
   const msgs = issues.filter(i => i.k === side).map(i => '<div class="warnbox">⚠ ' + esc(i.t) + '. ' + tr('This is only a hint, you can continue anyway.') + '</div>').join('');
   const body = side === 'ref'
     ? '<div class="card"><label style="margin-top:0">' + tr('Officials / referees (comma separated)') + '</label><input value="' + esc(g.ref) + '" data-inp="g" data-k="ref" data-rr="1"></div>'
@@ -1304,7 +1314,10 @@ const acts = {
   },
   /* lineups */
   iside(el) { S.ui.side = el.dataset.side; save(); render(); },
-  prio() { S.ui.prio = !S.ui.prio; save(); render(); },
+  /* order of the intro blocks (and the Check-in tabs): position of the officials, home before or after away */
+  refpos() { const sp = spOf(cur()), o = sp.introOrder, tm = o.filter(k => k !== 'ref'); const i = (o.indexOf('ref') + 1) % 3; tm.splice(i, 0, 'ref'); sp.introOrder = tm; save(); render(); },
+  homefirst() { const sp = spOf(cur()), o = sp.introOrder, h = o.indexOf('home') < o.indexOf('away'), t = h ? ['away', 'home'] : ['home', 'away']; sp.introOrder = o.map(k => k === 'ref' ? k : t.shift()); save(); render(); },
+  prio() { S.ui.prio = {first: 'last', last: 'off', off: 'first'}[S.ui.prio] || 'first'; save(); render(); },
   ann(el) { const g = cur(); g.ann[el.dataset.id] = !g.ann[el.dataset.id]; save(); render(); },
   annreset() { cur().ann = {}; S.ui.side = 'pre'; save(); render(); },
   'ann-next'() {
