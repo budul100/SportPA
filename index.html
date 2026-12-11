@@ -411,7 +411,9 @@ const DE = {
   "Officials last": "Schiedsrichter zuletzt",
   "Home first": "Heim zuerst",
   "Away first": "Gast zuerst",
-  "Replace the template? Tap again": "Vorlage ersetzen? Nochmal tippen"
+  "Replace the template? Tap again": "Vorlage ersetzen? Nochmal tippen",
+  "Language / App": "Sprache / App",
+  "Reset": "Zurücksetzen"
 };
 const $ = s => document.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -436,7 +438,7 @@ const GCLK_TXT = {off: 'Game clock: off', down: 'Clock ↓ counts down', up: 'Cl
 function blank() {
   const sp = DEF.sports.find(x => x.id === DEF.defaultSport) || DEF.sports[0];
   return {teams: [], games: [], sports: clone(DEF.sports).map(normSport), templates: {}, cur: null,
-    ui: {view: 'games', team: null, lang: 'auto', ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: 'first', side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
+    ui: {view: 'games', team: null, lang: 'auto', dt: 'app', ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: 'first', side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false,
       draft: {sport: sp.id, home: '', away: '', date: today()}}};
 }
 function mkPlan(spId, S) {
@@ -492,7 +494,7 @@ function migrate(S) {
     upgrade(g.sp, g.sport);
     if (!g.plan) g.plan = mkPlan(g.sport, S);
     if (g.ref == null) g.ref = '';
-    ['home', 'away'].forEach(sd => { if (!Array.isArray(g[sd].coaches)) g[sd].coaches = mkCoaches(g[sd].staff); });
+    ['home', 'away'].forEach(sd => { if (!Array.isArray(g[sd].coaches)) g[sd].coaches = mkCoaches(g[sd].staff, true); });
   });
   /* teams without a sport get the one of their latest game (games are stored newest first) */
   S.teams.forEach(t => {
@@ -657,7 +659,8 @@ function startWaiting(g, onlyId) {
 }
 const hms = ts => { const d = new Date(ts); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':'); };
 const splitNames = s => String(s || '').split(/[,\/\n]+/).map(x => x.trim()).filter(Boolean);
-const mkCoaches = s => splitNames(s).map(n => ({id: uid(), name: n, on: true}));
+/* new games start with nobody checked in (like the players); games from older versions keep all coaches active */
+const mkCoaches = (s, on) => splitNames(s).map(n => ({id: uid(), name: n, on: !!on}));
 const refs = g => String(g.ref || '').split(/[,\/\n]+/).map(s => s.trim()).filter(Boolean);
 function arm(el, txt) {
   if (el.dataset.armed === '1') return true;
@@ -926,7 +929,7 @@ function ciSide(g, side) {
     '<div class="row" style="margin-top:8px"><button data-act="co-add" data-side="' + side + '">' + tr('+ Coach') + '</button></div>';
   const players = '<div style="margin-top:8px">' + rows + '</div><div class="row" style="margin-top:8px"><button data-act="ci-add" data-side="' + side + '">' + tr('+ Player') + '</button><button data-act="ci-save" data-side="' + side + '">' + tr('Save numbers to team') + '</button></div>';
   return '<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="color:var(--' + side + ');margin:0">' + (side === 'home' ? tr('Home') : tr('Away')) + ': ' + esc(g[side].name) + ' <span class="mute small">' + tr('{on} of {n} present', {on: on, n: L.length}) + '</span></h3>' +
-    (L.length ? '<button data-act="ci-all" data-side="' + side + '" data-v="' + (on < L.length ? '1' : '0') + '">' + (on < L.length ? tr('Activate all') : tr('Deactivate all')) + '</button>' : '') + '</div>' +
+    (L.length || C.length ? '<button data-act="ci-all" data-side="' + side + '" data-v="' + (on + cn < L.length + C.length ? '1' : '0') + '">' + (on + cn < L.length + C.length ? tr('Activate all') : tr('Deactivate all')) + '</button>' : '') + '</div>' +
     (sp.coachFirst ? coachBlock + players : players + coachBlock) + '</div>';
 }
 function viewCheckin() {
@@ -1140,20 +1143,27 @@ function viewPlay() {
 }
 
 function viewData() {
-  return '<h2>' + tr('Data') + '</h2><div class="grid2"><div>' +
-    '<div class="card"><h3>' + tr('Language') + '</h3><select data-inp="lang">' + LANGS.map(l => '<option value="' + l[0] + '"' + (S.ui.lang === l[0] ? ' selected' : '') + '>' + esc(l[0] === 'auto' ? tr('Auto (browser)') : l[1]) + '</option>').join('') + '</select></div>' +
-    '<div class="card"><h3>' + tr('Backup') + '</h3>' +
-    (storageOK ? '' : '<div class="warnbox">' + tr('Local storage is not available. Data is lost when the page closes. Please export.') + '</div>') +
-    '<div class="row"><button class="pri" data-act="exp">' + tr('Save as file') + '</button><button data-act="expcopy">' + tr('Copy to clipboard') + '</button></div>' +
-    '<label>' + tr('Load backup file (replaces everything)') + '</label><input type="file" accept=".json,application/json" id="impfile">' +
-    '<label>' + tr('Or paste JSON') + '</label><textarea id="impdata" placeholder="{...}"></textarea>' +
-    '<div style="margin-top:8px"><button class="danger" data-act="impdata">' + tr('Import (replaces everything)') + '</button></div>' + dataMsg + '</div>' +
-    '<div class="card"><h3>' + tr('Sample data') + '</h3><div class="mute small">' + tr('Fictional teams from defaults.json to try things out (with a duplicate number and a player without number).') + '</div><div style="margin-top:8px"><button data-act="sample">' + tr('Add sample teams') + '</button></div></div>' +
-    '</div>' +
-    '<div>' +
-'<div class="card"><h3>' + tr('App version') + ' <span class="verv">' + esc(appVer || '…') + '</span></h3><div class="mute small">' + tr('If an installed copy keeps showing old behaviour: this clears the app cache and reloads it. Your teams, games and settings are kept.') + '</div><div style="margin-top:8px"><button data-act="app-refresh">' + tr('Clear app cache and reload') + '</button></div></div>' +
-'<div class="card"><h3>' + tr('Default sports') + '</h3><div class="mute small">' + tr('Presets come from defaults.json. This restores all sports that ship with the app to their preset values (own sports are kept). Existing games keep their settings.') + '</div><div style="margin-top:8px"><button class="danger" data-act="defs-reset">' + tr('Reset default sports') + '</button></div></div>' +
-'<div class="card"><h3>' + tr('Delete everything') + '</h3><button class="danger" data-act="wipe">' + tr('Delete all data') + '</button></div></div></div>';
+  const tab = ['app', 'data', 'reset'].includes(S.ui.dt) ? S.ui.dt : 'app';
+  const tabs = [['app', tr('Language / App')], ['data', tr('Data')], ['reset', tr('Reset')]];
+  const card = (h, body) => '<div class="card"><h3>' + h + '</h3>' + body + '</div>';
+  let body = '';
+  if (tab === 'app') {
+    body = card(tr('Language'), '<select data-inp="lang">' + LANGS.map(l => '<option value="' + l[0] + '"' + (S.ui.lang === l[0] ? ' selected' : '') + '>' + esc(l[0] === 'auto' ? tr('Auto (browser)') : l[1]) + '</option>').join('') + '</select>') +
+      card(tr('App version') + ' <span class="verv">' + esc(appVer || '…') + '</span>', '<div class="mute small">' + tr('If an installed copy keeps showing old behaviour: this clears the app cache and reloads it. Your teams, games and settings are kept.') + '</div><div style="margin-top:8px"><button data-act="app-refresh">' + tr('Clear app cache and reload') + '</button></div>');
+  } else if (tab === 'data') {
+    body = card(tr('Backup'),
+      (storageOK ? '' : '<div class="warnbox">' + tr('Local storage is not available. Data is lost when the page closes. Please export.') + '</div>') +
+      '<div class="row"><button class="pri" data-act="exp">' + tr('Save as file') + '</button><button data-act="expcopy">' + tr('Copy to clipboard') + '</button></div>' +
+      '<label>' + tr('Load backup file (replaces everything)') + '</label><input type="file" accept=".json,application/json" id="impfile">' +
+      '<label>' + tr('Or paste JSON') + '</label><textarea id="impdata" placeholder="{...}"></textarea>' +
+      '<div style="margin-top:8px"><button class="danger" data-act="impdata">' + tr('Import (replaces everything)') + '</button></div>' + dataMsg) +
+      card(tr('Sample data'), '<div class="mute small">' + tr('Fictional teams from defaults.json to try things out (with a duplicate number and a player without number).') + '</div><div style="margin-top:8px"><button data-act="sample">' + tr('Add sample teams') + '</button></div>');
+  } else {
+    body = card(tr('Default sports'), '<div class="mute small">' + tr('Presets come from defaults.json. This restores all sports that ship with the app to their preset values (own sports are kept). Existing games keep their settings.') + '</div><div style="margin-top:8px"><button class="danger" data-act="defs-reset">' + tr('Reset default sports') + '</button></div>') +
+      card(tr('Delete everything'), '<button class="danger" data-act="wipe">' + tr('Delete all data') + '</button>');
+  }
+  return '<h2>' + tr('Data') + '</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' +
+    tabs.map(t => '<button class="team ' + (tab === t[0] ? 'on' : '') + '" data-act="dtab" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div>' + body + '</div></div>';
 }
 let dataMsg = '';
 
@@ -1297,13 +1307,14 @@ const acts = {
   rchk(el) { const g = cur(), k = rKey(g, S.ui.phase, el.dataset.id); g.chk[k] = !g.chk[k]; save(); render(); },
   rreset() { const g = cur(), ph = S.ui.phase; g.plan[ph].forEach(i => { delete g.chk[rKey(g, ph, i.id)]; }); save(); render(); },
   rbtoggle() { S.ui.rb = !S.ui.rb; save(); render(); },
+  dtab(el) { S.ui.dt = el.dataset.t; dataMsg = ''; save(); render(); },
   /* check-in */
   plside(el) { S.ui.pl = el.dataset.p; save(); render(); },
   ciside(el) { S.ui.ci = el.dataset.side; save(); render(); },
   'co-on'(el) { const c = cur()[el.dataset.side].coaches.find(x => x.id === el.dataset.id); c.on = !c.on; save(); render(); },
   'co-add'(el) { cur()[el.dataset.side].coaches.push({id: uid(), name: '', on: true}); save(); render(); },
   'co-del'(el) { if (!arm(el)) return; const g = cur(), sd = el.dataset.side; g[sd].coaches = g[sd].coaches.filter(c => c.id !== el.dataset.id); save(); render(); },
-  'ci-all'(el) { const v = el.dataset.v === '1'; cur().roster[el.dataset.side].forEach(e => { e.on = v; }); save(); render(); },
+  'ci-all'(el) { const g = cur(), v = el.dataset.v === '1'; g.roster[el.dataset.side].forEach(e => { e.on = v; }); g[el.dataset.side].coaches.forEach(c => { c.on = v; }); save(); render(); },
   'ci-on'(el) { const e = findE(cur(), el.dataset.side, el.dataset.id); e.on = !e.on; save(); render(); },
   'ci-flag'(el) { const g = cur(), e = findE(g, el.dataset.side, el.dataset.id); e.f = toggleF(e.f, el.dataset.f, gameTags(g)); save(); render(); },
   'ci-del'(el) { if (!arm(el)) return; const g = cur(); g.roster[el.dataset.side] = g.roster[el.dataset.side].filter(e => e.id !== el.dataset.id); save(); render(); },
