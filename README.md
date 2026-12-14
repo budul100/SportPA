@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon-192.png" alt="SportPA logo" width="128" height="128">
+  <img src="icons/icon-192.png" alt="SportPA logo" width="128" height="128">
 </p>
 
 <h1 align="center">SportPA</h1>
@@ -9,6 +9,14 @@ An offline-first web app for public address (PA) announcers at amateur sports ev
 It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, no backend, no account). All data stays on your device.
 
 **Try it or install it: <https://budul100.github.io/SportPA/>** (open the link once while online, then add it to your home screen, see *Installing on a tablet or phone*).
+
+## Screenshots
+
+| Schedule | Check-in |
+| :---: | :---: |
+| ![Schedule tab with the script for the breaks](docs/schedule.png) | ![Check-in tab with the home roster](docs/checkin.png) |
+| **Intro** | **Game** |
+| ![Intro tab with the lineup and the Announce next button](docs/intro.png) | ![Game tab with both rosters and the event log](docs/game.png) |
 
 ## Features
 
@@ -28,8 +36,8 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 - **Generic by design**: sports, number and names of periods (halves, quarters, sets, innings, ...), scoring name, goal types, penalty cards and player tags are all configurable. The presets live in `defaults.json`.
 - **Roster import**: paste a table copied from Word, a PDF or a web page. When appending to an existing roster, a name that exists without a number just gets the number, a known name with another number becomes a second player.
 - **Team list order**: teams are grouped by sport in the Teams tab, alphabetically within each sport. The Games list shows the sport as a label on every game.
-- **Team roster order**: in the Teams tab the roster can be sorted by number (default, players without number last) or by last name. This only changes the display.
-- **Languages**: English and German. By default the app follows the browser language, it can be changed under Data > Language. Sports, cards, tags and the default schedule from `defaults.json` stay as they are (English), and so does everything you typed yourself. New languages are added as another dictionary next to `DE` in `index.html`.
+- **Team roster order**: in the Teams tab the roster can be sorted by number (default, players without number last) or by last name. This only changes the display. Rows keep their order while you type; tap the sort button (or reopen the team) to sort again.
+- **Languages**: English and German. By default the app follows the browser language, it can be changed under Data > Language. Sports, cards, tags and the default schedule from `defaults.json` stay as they are (English), and so does everything you typed yourself. New languages are added as another dictionary next to `DE` in `js/i18n.js`.
 - **Current time** with seconds is always visible.
 - Works offline once installed, keeps the screen awake during the game where the browser supports it.
 
@@ -97,7 +105,7 @@ After the first load the app works without any network connection. Open it once 
 
 ### Updating
 
-When you change `index.html` or `defaults.json`, increase `VERSION` in `sw.js` (for example `sportpa-v24`), otherwise installed copies keep serving the old cached version. The service worker serves from the cache and refreshes it in the background, so devices pick up the new version on the next start after opening the app online (a second restart may be needed). The current version is shown in small text in the top right corner. If an installed copy is stuck on an old version, use *Data > Clear app cache and reload* (data is kept). Note that an app added to the home screen has its own storage, so clearing Safari's website data does not reset it.
+When you change any app file (HTML, CSS, JavaScript, `defaults.json`, icons), increase `VERSION` in `sw.js`, otherwise installed copies keep serving the old cached version. New files also have to be added to `FILES` in `sw.js`. Devices pick up the new version on the next start after opening the app online (a second restart may be needed). The current version is shown in small text in the top right corner. If an installed copy is stuck on an old version, use *Data > Clear app cache and reload* (data is kept). Note that an app added to the home screen has its own storage, so clearing Safari's website data does not reset it.
 
 ## Data and backup
 
@@ -111,11 +119,20 @@ Everything is stored in the browser's local storage on the device. Nothing is ev
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | The whole app (markup, styles, code) |
+| `index.html` | Page skeleton, loads the stylesheet and scripts |
+| `css/styles.css` | All styles |
+| `js/config.js` | Constants and built-in fallback presets |
+| `js/i18n.js` | Translation function and German dictionary |
+| `js/state.js` | State, migration of stored data, helpers |
+| `js/parser.js` | Roster import |
+| `js/views.js` | HTML of all tabs, rendering |
+| `js/actions.js` | Click and input handlers |
+| `js/main.js` | Timer loop and start-up |
 | `defaults.json` | Presets: sports with tags, default schedule, sample teams |
 | `sw.js` | Service worker, cache-first, makes the app work offline |
 | `manifest.json` | Web app manifest for installing the app |
-| `icon-192.png`, `icon-512.png` | App icons (the 192 px icon is also shown in the top left corner of the app) |
+| `docs/` | Screenshots used in this README (not part of the app, not cached) |
+| `icons/` | App icons and their source image (the 192 px icon is also shown in the top left corner of the app) |
 
 ## Limitations
 
@@ -126,7 +143,7 @@ Everything is stored in the browser's local storage on the device. Nothing is ev
 
 ## Development
 
-There is no build step. Edit `index.html` and open it in a browser, or serve the folder locally to test the service worker:
+There is no build step. The scripts are plain (non-module) scripts sharing one global scope, so their order in `index.html` matters. Open `index.html` in a browser, or serve the folder locally to test the service worker:
 
 ```powershell
 python -m http.server 8000

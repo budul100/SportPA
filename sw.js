@@ -1,22 +1,25 @@
 // Cache-first service worker so the app works fully offline after the first load.
-// Bump VERSION whenever index.html or defaults.json changes to force clients to refresh the cache.
-const VERSION = 'sportpa-v61';
-const FILES = ['./', './index.html', './manifest.json', './defaults.json', './icon-192.png', './icon-512.png'];
+// Bump VERSION whenever any file in FILES changes, otherwise clients keep the old version.
+const VERSION = 'sportpa-v63';
+const FILES = ['./', './index.html', './manifest.json', './defaults.json', './css/styles.css',
+  './js/config.js', './js/i18n.js', './js/state.js', './js/parser.js', './js/views.js', './js/actions.js', './js/main.js',
+  './icons/icon-192.png', './icons/icon-512.png'];
 
+// 'reload' bypasses the HTTP cache, so a new version never picks up outdated files
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION)
+    .then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'}))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-// Stale-while-revalidate: answer from the cache (works offline), refresh the cache in the background
-// so the next start already has the latest files, even without bumping VERSION.
+// Cache first without background refresh: all files always belong to the same version.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.open(VERSION).then(c => c.match(e.request).then(hit => {
-    const net = fetch(e.request).then(r => { if (r && r.ok && r.type === 'basic') c.put(e.request, r.clone()); return r; }).catch(() => null);
-    return hit || net.then(r => r || c.match('./index.html'));
-  })));
+  e.respondWith(caches.open(VERSION)
+    .then(c => c.match(e.request))
+    .then(hit => hit || fetch(e.request).catch(() => e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())));
 });
