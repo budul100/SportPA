@@ -20,26 +20,25 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 
 ## Features
 
-- **Schedule**: (tabs for Pre-game, Breaks and Post-game) your announcement script per game (sponsors, standings, notices), split into pre-game, breaks and post-game. Every item can carry a detail text. Pre-game items are checked off in the Intro tab, breaks and post-game in the Game tab. The Breaks checklist can be reset for every period or carried over (set per sport, see *Settings*). Save a schedule as a template per sport.
-- **Check-in**: tabs for officials, away and home team (like Teams and Settings). Confirm who is present, change numbers on the spot, set tags (goalkeeper, captain, ...), add pronunciation hints, enter coaches and officials. Duplicate numbers are highlighted. Rows keep their order while you type numbers; *Sort by number* (or reopening the tab) sorts them again. Coaches are listed like players and can be checked off. Incomplete check-ins (no officials, no coach checked in for a team, nobody checked in for a team, players without number, duplicate numbers) are flagged with a warning on the tab and on the Check-in button. It is only a hint, shown in one box, and never blocks anything.
-- **Intro**: large, readable introduction lists: Pre-game items (the match as "Home vs Away" plus your own items from the Schedule, e.g. last meeting, standings, top scorers), officials, away team and home team. The *Announce next* button can be placed left or right. Tap to strike off a name, or use the *Announce next* button to strike off the next one and scroll on. The order of officials, away and home team and the position of the coaches (before or after the players) are set per sport and can be changed per game in the Check-in tab (panel *Order*: officials first, in the middle or last, home or away first, together with *Priority tags*: first, last or off, e.g. last for a starting five). Check-in and Intro use the same order.
-- **Game**: both rosters side by side. Tap a player to log a goal, foul or penalty, depending on the mode. Which of these a sport records, and which one is primary, is set per sport. Every goal, foul or penalty opens the Schedule panel for the announcement. With *Stop clock on entry* (Foul and Penalty mode) a foul or penalty also stops the clock. Entries for *Unknown* count in all totals and can be assigned later: tap the entry under *Assign unknown*, then the player. Running score, scorers in the top bar (sorted by goals, then number, with special goal types), undo. The event log shows time with seconds, period (e.g. `2/4` or `OT1`), player and action with the detail in brackets: the score after a goal, the foul number (`3/5`), or the card and duration of a penalty.
-- **Copy a game**: use the copy button in the Games list (or *Copy contents from*) to create a game with the same schedule, officials and game settings but other teams.
-- **Timeouts** (optional per sport): a button per team in the score bar of the Game tab counts timeouts (optionally against a limit, per game or per period) and logs them as events. The score bar also shows each team's total fouls.
-- **Special goals**: per sport you can define goal types (penalty corner, home run, ...). Pick the type before tapping the scorer; it applies to that one entry.
-- **Overtime**: after the last regular period the period buttons continue with `OT1`, `OT2`, ... (label configurable per sport).
-- **Penalty cards**: per sport you define cards (e.g. green, yellow, red) with a colour, optional suspension durations and an exclusion threshold (`1` = red card, the player is marked out, like the fifth foul in basketball). A card without duration only records the event.
-- **Penalty timers**: assign a penalty card and a player, the countdown starts only when you tell the app that play has resumed. Visual warning before the end, full-screen flashing at expiry until you confirm, so a return to play is never forgotten. The clock stops automatically when no penalty is left. The time of a penalty event is set to the moment its countdown actually starts.
-- **Game clock** (optional, off by default): the countdown above runs on real time, but the referee's time is the scoreboard. In the Penalty row, switch *Game clock* on and choose the direction: `↓ counts down`, `↑ per period` (clock restarts every period) or `↑ whole game` (clock keeps running across periods). The direction is stored per game, so you can fix it on the spot when a scoreboard is set up differently than expected. Before you tap the player, type the scoreboard time on the numeric keypad in the right column (digits only, `C` clears, `523` = 5:23, `45` = 0:45). Leave it empty to skip it. The timer card then shows the start time and the clock time at which the penalty ends (`5:23 → 3:23`). If you could not type it in time, tap *⏱ Game time* on the timer card later. Typing a new time and tapping the time line replaces a wrong entry. If the penalty is longer than the time left in the period (needs the period length when the clock counts up), the countdown pauses automatically when the period ends and shows *Paused at end of period*. Restart it manually with *Start* (or the play button) in the next period. With the period length filled in, an end time beyond the period is carried into the next one (`13:45 (2/4)`). Without it, a countdown that runs out shows only the next period. The time is also written to the event log.
-- **Fouls** (optional per sport): counted per player with a limit, e.g. water polo or basketball. Per sport you can choose whether scoring and fouls are tracked at all, which one is primary (the mode the Game tab starts in and returns to), and whether the app stays in the selected mode after an entry ("Keep mode").
-- **Player tags per sport**: each sport has its own tags (goalkeeper, captain, libero, ...). Each team is assigned to a sport.
-- **Generic by design**: sports, number and names of periods (halves, quarters, sets, innings, ...), scoring name, goal types, penalty cards and player tags are all configurable. The presets live in `defaults.json`.
-- **Roster import**: paste a table copied from Word, a PDF or a web page. When appending to an existing roster, a name that exists without a number just gets the number, a known name with another number becomes a second player.
-- **Team list order**: teams are grouped by sport in the Teams tab, alphabetically within each sport. The Games list shows the sport as a label on every game.
-- **Team roster order**: in the Teams tab the roster can be sorted by number (default, players without number last) or by last name. This only changes the display. Rows keep their order while you type; tap the sort button (or reopen the team) to sort again.
-- **Languages**: English and German. By default the app follows the browser language, it can be changed under Data > Language. Sports, cards, tags and the default schedule from `defaults.json` stay as they are (English), and so does everything you typed yourself. New languages are added as another dictionary next to `DE` in `js/i18n.js`.
-- **Current time** with seconds is always visible.
-- Works offline once installed, keeps the screen awake during the game where the browser supports it.
+### Before the game
+
+- **Schedule**: your announcement script per game, split into pre-game, breaks and post-game, reusable as a template per sport.
+- **Check-in**: confirm players, coaches and officials, fix numbers, set tags and pronunciation hints. Missing or duplicate entries raise a warning, which never blocks anything.
+- **Intro**: large lineup lists in your preferred order. Tap a name or use *Announce next* to strike it off.
+- **Copy a game**: same schedule, officials and game settings with other teams.
+
+### During the game
+
+- **One-tap tracking**: goals, fouls, penalties and timeouts, with running score, scorers, event log and undo. Each goal, foul or penalty opens the schedule for the next announcement.
+- **Unknown player**: record now, assign the player later.
+- **Penalty timers**: countdowns with warnings, optionally linked to the scoreboard time (see *Penalties and game clock*).
+
+### Setup and general
+
+- **Any sport**: periods, overtime, scoring and goal types, fouls, penalty cards and player tags are configurable per sport (see *Settings*).
+- **Teams**: import rosters by copy and paste (see *Roster import*), grouped by sport and sortable by number or last name.
+- **Offline first**: installable, works without a network, all data stays on the device.
+- **English and German**: follows the browser language, can be changed under *Data > Language*. Presets and your own entries are not translated.
 
 ## Quick start
 
@@ -63,10 +62,27 @@ Names written as `Vollmer, Sebastian` are imported as `Sebastian Vollmer` (also 
 
 ## Settings
 
-- **Player tags** (per sport): short codes with a label and colour, e.g. `G` goalkeeper, `C` captain. Tags marked *Priority* are listed first in lineups. Tag changes also apply to existing teams and games of that sport.
-- **Intro order** (per sport): order of officials, away and home team after Pre-game (default: officials, away, home) and whether coaches come before or after the players (default: after).
-- **Sports**: name, number of periods, period name, overtime label, scoring (on/off, name), foul tracking (on/off, limit), primary record type, *Keep mode*, special goal types, penalty cards and whether the Breaks checklist is reset for every period, game clock default and period length. Both can be changed per game in the Penalty row. Defaults are provided for indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball. A game keeps the settings it was created with, except for player tags and foul tracking (on/off), which follow the sport.
-- **Penalty cards** (per sport): name, colour, suspension durations in seconds (comma separated for several options, e.g. `300, 600` for a yellow card; empty = no suspension) and *out at* (`0` = never, `1` = red card, `2` = out with the second card of that type).
+- **Sports**: name, periods and their names, overtime label, scoring and goal types, fouls and foul limit, timeouts, primary record type, *Keep mode*, penalty cards, game clock and reset of the Breaks checklist per period. Presets cover indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball.
+- **Penalty cards**: name, colour, suspension in seconds (e.g. `300, 600`; empty = none) and *out at* (`0` = never, `1` = first card, `2` = second card).
+- **Player tags**: short codes with label and colour, e.g. `G` goalkeeper. *Priority* tags can be listed first or last in lineups.
+- **Intro order**: order of officials, away and home team, and coaches before or after the players. Can be changed per game under *Order* in the Check-in tab.
+
+Game clock direction and period length can also be changed per game in the Penalty row. A game keeps the settings it was created with, except for player tags and foul tracking (on/off), which follow the sport.
+
+## Penalties and game clock
+
+**Timers**
+
+- Choose a card, then tap the player. The countdown starts only when you confirm that play has resumed.
+- The screen warns shortly before the end and flashes on expiry until you confirm.
+- With *Stop clock on entry* a new foul or penalty also stops all running countdowns.
+
+**Game clock** (optional, off by default) records the scoreboard time and shows when a penalty ends.
+
+- Switch it on in the Penalty row: `↓ counts down`, `↑ per period` or `↑ whole game`.
+- Type the time on the keypad before tapping the player (`523` = 5:23, `45` = 0:45, `C` clears). The timer then shows e.g. `5:23 → 3:23`.
+- To add or correct it later, use *⏱ Game time* or tap the time line on the timer card.
+- A penalty that outlasts the period pauses at the period end. Restart it with *Start* in the next period. This needs the period length if the clock counts up.
 
 ## Presets (`defaults.json`)
 
@@ -105,7 +121,7 @@ After the first load the app works without any network connection. Open it once 
 
 ### Updating
 
-When you change any app file (HTML, CSS, JavaScript, `defaults.json`, icons), increase `VERSION` in `sw.js`, otherwise installed copies keep serving the old cached version. New files also have to be added to `FILES` in `sw.js`. Devices pick up the new version on the next start after opening the app online (a second restart may be needed). The current version is shown in small text in the top right corner. If an installed copy is stuck on an old version, use *Data > Clear app cache and reload* (data is kept). Note that an app added to the home screen has its own storage, so clearing Safari's website data does not reset it.
+When you change any app file (HTML, CSS, JavaScript, `defaults.json`, icons), increase `VERSION` in `sw.js`, otherwise installed copies keep serving the old cached version. New files also have to be added to `FILES` in `sw.js`. Devices pick up the new version on the next start after opening the app online (a second restart may be needed). The current version is shown in small text in the top left corner. If an installed copy is stuck on an old version, use *Data > Clear app cache and reload* (data is kept). Note that an app added to the home screen has its own storage, so clearing Safari's website data does not reset it.
 
 ## Data and backup
 
