@@ -97,6 +97,7 @@ function sportCard(s) {
     '<button data-act="card-col" data-id="' + id + '" data-cid="' + esc(c.id) + '" style="background:' + cardCol(c) + ';min-width:44px" title="' + tr('Colour') + '" aria-label="' + tr('Colour') + '"></button>' +
     '<input class="grow" style="width:auto" placeholder="' + tr('Seconds, e.g. 300, 600') + '" value="' + esc(c.durs.join(', ')) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="durs">' +
     '<input type="number" min="0" style="width:72px" title="' + tr('Out at') + '" value="' + c.outAt + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="outAt">' +
+    '<button class="' + (c.foul ? 'on' : '') + '" data-act="card-foul" data-id="' + id + '" data-cid="' + esc(c.id) + '" title="' + tr('Counts as foul') + '" aria-label="' + tr('Counts as foul') + '">' + tr('Foul') + '</button>' +
     '<button class="danger" data-act="card-del" data-id="' + id + '" data-cid="' + esc(c.id) + '" title="' + tr('Delete card') + '" aria-label="' + tr('Delete card') + '">' + ico('x') + '</button></div>').join('');
   const tags = s.tags.map((t, i) => '<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input style="width:72px" value="' + esc(t.code) + '" data-orig="' + esc(t.code) + '" data-inp="tag" data-id="' + id + '" data-i="' + i + '" data-k="code" placeholder="' + tr('Code') + '">' +
     '<input class="grow" style="width:auto" value="' + esc(t.label) + '" data-inp="tag" data-id="' + id + '" data-i="' + i + '" data-k="label" placeholder="' + tr('Label') + '">' +
@@ -112,18 +113,17 @@ function sportCard(s) {
     sec(tr('Recording'),
       '<label style="margin-top:0">' + tr('Scoring (Goal, Point, Run ...)') + '</label><div class="row">' + tog('sp-scoring', s.scoring, s.scoring ? tr('Tracked') : tr('Off')) + '<input class="grow" style="width:auto" value="' + esc(s.score) + '" ' + inp('score') + '></div>' +
       '<label>' + tr('Special {score} types, comma separated (e.g. Penalty corner, Home run; empty = regular only)', {score: esc(s.score.toLowerCase())}) + '</label><input value="' + esc(s.goalTypes.join(', ')) + '" ' + inp('goalTypes') + '>' +
-      '<label>' + tr('Fouls per player') + '</label><div class="row">' + tog('sp-fouls', s.fouls, s.fouls ? tr('Tracked') : tr('Off')) +
-      '<input type="number" min="1" style="width:90px" value="' + s.foulLimit + '" ' + inp('foulLimit') + '><span class="mute small">' + tr('fouls until out') + '</span></div>' +
       '<label>' + tr('Timeouts per team (shown in the score bar of the Game tab)') + '</label><div class="row">' + tog('sp-to', s.timeouts, s.timeouts ? tr('Tracked') : tr('Off')) +
       '<input type="number" min="0" style="width:90px" value="' + s.toLimit + '" ' + inp('toLimit') + '><span class="mute small">' + tr('allowed (0 = no limit)') + '</span>' +
       tog('sp-toper', s.toPer, s.toPer ? tr('Counted per {p}', {p: esc(lc)}) : tr('Counted per game')) + '</div>' +
       '<label>' + tr('Primary record type (the Game tab starts in it and returns to it after each entry)') + '</label><div class="row">' +
       '<button class="' + (base === 'goal' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="score"' + (s.scoring ? '' : ' disabled') + '>' + esc(s.score) + '</button>' +
-      '<button class="' + (base === 'foul' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="foul"' + (s.fouls ? '' : ' disabled') + '>' + tr('Foul') + '</button></div>' +
+      '<button class="' + (base === 'pen' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="pen"' + (s.cards.length ? '' : ' disabled') + '>' + penLabel(s) + '</button></div>' +
       '<label>' + tr('Stay in the selected mode after each entry (otherwise it switches back to the primary record type)') + '</label>' + tog('sp-keep', s.keep, s.keep ? tr('Keep mode: on') : tr('Keep mode: off'))) +
     sec(tr('Penalty cards'),
       '<div class="mute small" style="margin-bottom:8px">' + tr('Name, colour, suspension in seconds (comma separated for several options, empty = no suspension), out at (0 = never, 1 = red card, 2 = second card ...)') + '</div>' + cards +
-      '<button data-act="card-add" data-id="' + id + '">' + tr('+ Card') + '</button>') +
+      '<button data-act="card-add" data-id="' + id + '">' + tr('+ Card') + '</button>' +
+      '<label>' + tr('Cards marked as Foul count together. The player is out at this number of fouls:') + '</label><input type="number" min="1" style="width:90px" value="' + s.foulLimit + '" ' + inp('foulLimit') + '>') +
     sec(tr('Game clock'),
       '<div class="mute small" style="margin-bottom:8px">' + tr('Optional: record the scoreboard time with a penalty and show when it ends. Direction can be changed per game.') + '</div><div class="row">' + tog('sp-gclk', s.gclk !== 'off', tr(GCLK_TXT[s.gclk])) +
       '<input type="number" min="0" style="width:80px" value="' + s.perMin + '" ' + inp('perMin') + '><span class="mute small">' + tr('min per {p} (0 = unknown)', {p: esc(lc)}) + '</span></div>') +
@@ -138,7 +138,7 @@ function viewSettings() {
   const cur = sportById(S.ui.setSport);
   const list = S.sports.map(x => '<button class="team ' + (x.id === cur.id ? 'on' : '') + '" data-act="setsel" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('');
   return '<h2>' + tr('Settings') + '</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + list + '<button class="team" data-act="sp-add">' + tr('+ Sport') + '</button></div><div>' +
-    '<div class="mute small" style="margin-bottom:10px">' + tr('Changes apply to new games. Existing games keep the settings they were created with, except for player tags and foul tracking (on/off), which always follow the sport.') + '</div>' + sportCard(cur) + '</div></div>';
+    '<div class="mute small" style="margin-bottom:10px">' + tr('Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.') + '</div>' + sportCard(cur) + '</div></div>';
 }
 
 /* Completeness check for the check-in. Only a warning, it never blocks anything (things may be missing on purpose). */
@@ -275,9 +275,11 @@ function timersHtml(g) {
 }
 function pcard(g, side, e, sp) {
   const tags = gameTags(g);
-  const goals = cnt(g, e.id, 'goal'), fouls = cnt(g, e.id, 'foul'), why = outWhy(g, sp, e.id);
-  const foulOut = sp.fouls && fouls >= sp.foulLimit, fw = sp.fouls && fouls === sp.foulLimit - 1 && fouls > 0;
-  const cp = sp.cards.map(c => { const n = cardCnt(g, e.id, c.id); return n ? '<span class="pill" style="background:' + cardCol(c) + '33;color:' + cardCol(c) + '">' + esc(c.name) + ' ' + n + '</span>' : ''; }).join('');
+  const goals = cnt(g, e.id, 'goal'), fouls = foulCnt(g, sp, e.id), why = outWhy(g, sp, e.id);
+  const foulOut = hasFouls(sp) && fouls >= sp.foulLimit, fw = fouls > 0 && fouls === sp.foulLimit - 1;
+  /* with a single foul card the foul total says it all */
+  const single = sp.cards.filter(c => c.foul).length === 1;
+  const cp = sp.cards.filter(c => !(c.foul && single)).map(c => { const n = cardCnt(g, e.id, c.id); return n ? '<span class="pill" style="background:' + cardCol(c) + '33;color:' + cardCol(c) + '">' + esc(c.name) + ' ' + n + '</span>' : ''; }).join('');
   const legacy = g.ev.filter(x => x.t === 'pen' && x.e === e.id && !cardOf(sp, x.c)).length;
   return '<button class="pc ' + side + (why ? ' out' : fw ? ' fw' : '') + '" data-act="tap" data-side="' + side + '" data-id="' + e.id + '"><span class="n">' + esc(e.n || '–') + '</span><span class="nm">' + esc(e.name) +
     '<span class="bd">' + shownF(tags, e.f).map(c => badge(tags, c) + ' ').join('') +
@@ -294,22 +296,22 @@ function evInfo(g, sp) {
   g.ev.forEach(e => {
     if (e.t === 'goal') { if (e.s === 'home') h++; else a++; const k = e.s + '|' + e.e; gc[k] = (gc[k] || 0) + 1; m[e.id] = h + ':' + a + ' | ' + gc[k] + L; }
     else if (e.t === 'to') { const k = e.s + (sp.toPer ? '|' + e.p : ''); tc[k] = (tc[k] || 0) + 1; m[e.id] = tc[k]; }
-    else if (e.t === 'foul') { const k = e.s + '|' + e.e; fc[k] = (fc[k] || 0) + 1; m[e.id] = fc[k]; }
-    else if (e.t === 'pen') { const k = e.s + '|' + e.e + '|' + (e.c || ''); pc[k] = (pc[k] || 0) + 1; m[e.id] = pc[k]; }
+    else if (e.t === 'pen') { const k = e.s + '|' + e.e + '|' + (e.c || ''); pc[k] = (pc[k] || 0) + 1; m[e.id] = pc[k];
+      if (isFoul(sp, e)) { const f = e.s + '|' + e.e; fc[f] = (fc[f] || 0) + 1; m['f:' + e.id] = fc[f]; } }
   });
   return m;
 }
 /* Event text: what happened plus the detail in brackets (score, foul number, card) */
-function evText(sp, e, n) {
+function evText(sp, e, n, fouls) {
   if (e.t === 'goal') return esc(sp.score) + (e.k ? ' · ' + esc(e.k) : '') + ' (' + n + ')';
   if (e.t === 'to') return tr('Timeout') + ' (' + n + (sp.toLimit ? '/' + sp.toLimit : '') + ')';
-  if (e.t === 'foul') return tr('Foul') + (e.e === '?' ? ' (' + n + ')' : ' (' + n + '/' + sp.foulLimit + (n >= sp.foulLimit ? ' ' + tr('OUT') : '') + ')');
   const c = cardOf(sp, e.c), bits = [];
-  if (c || e.cn) bits.push(esc(c ? c.name : e.cn));
+  if ((c || e.cn) && !foulOnly(sp)) bits.push(esc(c ? c.name : e.cn));
   if (e.d) bits.push(fmtDur(e.d));
+  if (fouls) bits.push((foulOnly(sp) ? '' : tr('Foul') + ' ') + fouls + (e.e === '?' ? '' : '/' + sp.foulLimit));
   if (e.gt != null) bits.push(esc(gtSum(sp, e)));
-  if (e.e !== '?' && c && c.outAt > 0 && n >= c.outAt) bits.push(tr('OUT'));
-  return tr('Penalty') + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+  if (e.e !== '?' && ((c && c.outAt > 0 && n >= c.outAt) || fouls >= sp.foulLimit)) bits.push(tr('OUT'));
+  return penLabel(sp) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
 }
 const rKey = (g, ph, id) => ph + (ph === 'brk' && spOf(g).brkReset !== false ? g.per : '') + '|' + id;
 function rbPanel(g) {
@@ -321,14 +323,14 @@ function rbPanel(g) {
     items.map(i => { const d = g.chk[rKey(g, ph, i.id)]; return '<div class="ritem ' + (d ? 'done' : '') + '" data-act="rchk" data-id="' + i.id + '"><span class="badge">' + (d ? '✓' : '') + '</span><div><div class="rt">' + esc(i.t || tr('(untitled)')) + '</div>' + (i.d ? '<div class="rd">' + esc(i.d) + '</div>' : '') + '</div></div>'; }).join('') +
     '<div class="row" style="margin-top:8px"><input id="qa" class="grow" style="width:auto" placeholder="' + tr('Add item ...') + '"><button data-act="p-qadd" title="' + tr('Add item') + '" aria-label="' + tr('Add item') + '">' + ico('plus') + '</button></div></div>';
 }
-/* Game time entry as a card in the right column: display plus a 3x4 numeric keypad */
+/* Game time entry as a card in the left column: display plus a 3x4 numeric keypad */
 function clockRow(sp) {
   if (sp.gclk === 'off' || S.ui.mode !== 'pen' || S.ui.gcHide) return '';
   const d = String(S.ui.gc || '').replace(/\D/g, '').slice(-4), bad = d && gcParse(d) === null;
   const shown = d ? parseInt(d.slice(0, -2) || '0', 10) + ':' + d.slice(-2).padStart(2, '0') : '–:––';
   const key = (k, t, ti) => '<button class="kp" data-act="kp" data-k="' + k + '"' + (ti ? ' title="' + ti + '" aria-label="' + ti + '"' : '') + '>' + t + '</button>';
   const kp = '123456789'.split('').map(k => key(k, k)).join('') + key('x', '⌫', tr('Delete digit')) + key('0', '0') + key('c', 'C', tr('Clear'));
-  return '<div class="card"><div class="row" style="justify-content:space-between"><span class="mute small grow">' + tr('Game time (scoreboard)') + '</span><b class="gcv' + (d ? '' : ' mute') + '" style="font-size:36px' + (bad ? ';color:var(--bad)' : '') + '">' + shown + '</b><button data-act="gchide" title="' + tr('Hide keypad') + '" aria-label="' + tr('Hide keypad') + '">' + ico('x') + '</button></div>' +
+  return '<div class="card"><div class="row" style="flex-wrap:nowrap"><span class="mute small grow">' + tr('Game time (scoreboard)') + '</span><b class="gcv' + (d ? '' : ' mute') + '" style="font-size:30px' + (bad ? ';color:var(--bad)' : '') + '">' + shown + '</b><button data-act="gchide" title="' + tr('Hide keypad') + '" aria-label="' + tr('Hide keypad') + '">' + ico('x') + '</button></div>' +
     (bad ? '<div class="small" style="color:var(--bad)">' + tr('Seconds must be below 60') + '</div>' : '') +
     '<div class="kpad">' + kp + '</div>' +
     '<div class="row" style="margin-top:8px"><span class="mute small">' + tr('Period') + '</span><input type="number" inputmode="numeric" min="0" style="width:72px" value="' + (sp.perMin || '') + '" placeholder="0" data-inp="gsp"><span class="mute small">' + tr('min') + '</span></div></div>';
@@ -342,14 +344,17 @@ function viewPlay() {
   }
   if (S.ui.gt && !sp.goalTypes.includes(S.ui.gt)) S.ui.gt = '';
   const mb = (k, t) => '<button class="' + (S.ui.mode === k ? 'on' : '') + '" data-act="mode" data-m="' + k + '">' + t + '</button>';
-  const unkPills = side => [['goal', esc(sp.score), 'p-g'], ['foul', tr('Foul'), 'p-f'], ['pen', tr('Pen'), 'p-p']]
-    .map(([t, label, cls]) => { const n = unkCnt(g, side, t); return n ? '<span class="pill ' + cls + '">' + label + ' ' + n + '</span>' : ''; }).join('');
+  const unkPills = side => {
+    const goals = unkCnt(g, side, 'goal'), pens = g.ev.filter(e => e.s === side && e.e === '?' && e.t === 'pen'), fouls = pens.filter(e => isFoul(sp, e)).length;
+    return [[goals, esc(sp.score), 'p-g'], [fouls, tr('Foul'), 'p-f'], [pens.length - fouls, tr('Pen'), 'p-p']]
+      .map(([n, label, cls]) => n ? '<span class="pill ' + cls + '">' + label + ' ' + n + '</span>' : '').join('');
+  };
   const open = g.ev.filter(e => e.e === '?'), sel = open.find(e => e.id === assignId);
   const col = side => '<div class="col ' + side + (sel && sel.s === side ? ' target' : '') + '"><h3><span>' + (side === 'home' ? tr('Home') : tr('Away')) + ': ' + esc(g[side].name) + '</span><span>' + (sp.scoring ? score(g, side) : '') + '</span></h3><div class="pcards">' +
     ordered(g.roster[side].filter(e => e.on), gameTags(g)).map(e => pcard(g, side, e, sp)).join('') +
     '<button class="pc ' + side + ' unk" data-act="tap" data-side="' + side + '" data-id="?"><span class="n">?</span><span class="nm">' + tr('Unknown') + '<span class="bd">' + unkPills(side) + '</span></span></button></div></div>';
   const nfo = evInfo(g, sp);
-  const ev = g.ev.slice(-8).reverse().map((e, i) => '<div class="ev' + (i === 0 ? ' evlast' : '') + '"><span>' + hms(e.ts) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + (e.s === 'home' ? 'H' : 'A') + ' ' + esc(who(g, e)) + ' · ' + evText(sp, e, nfo[e.id]) + '</span><button data-act="evdel" data-id="' + e.id + '">×</button></div>').join('') || '<div class="mute small">' + tr('No events yet') + '</div>';
+  const ev = g.ev.slice(-8).reverse().map((e, i) => '<div class="ev' + (i === 0 ? ' evlast' : '') + '"><span>' + hms(e.ts) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + (e.s === 'home' ? 'H' : 'A') + ' ' + esc(who(g, e)) + ' · ' + evText(sp, e, nfo[e.id], nfo['f:' + e.id]) + '</span><button data-act="evdel" data-id="' + e.id + '">×</button></div>').join('') || '<div class="mute small">' + tr('No events yet') + '</div>';
   const scorers = side => {
     const m = {}; g.ev.filter(e => e.t === 'goal' && e.s === side).forEach(e => { const o = m[e.e] || (m[e.e] = {n: 0, k: {}}); o.n++; if (e.k) o.k[e.k] = (o.k[e.k] || 0) + 1; });
     const key = id => { if (id === '?') return 1e10; const e = g.roster[side].find(x => x.id === id); return e ? numOf(e) : 1e9; };
@@ -369,28 +374,27 @@ function viewPlay() {
       (c.durs.length ? '<span class="mute small">' + tr('Suspension') + '</span>' + c.durs.map(d => '<button class="' + (S.ui.pen === d ? 'on' : '') + '" data-act="pdur" data-d="' + d + '">' + fmtDur(d) + '</button>').join('') : '<span class="mute small">' + tr('No suspension') + '</span>') +
       (c.outAt ? '<span class="mute small">' + (c.outAt === 1 ? tr('Player is out') : tr('Player is out at card {n}', {n: c.outAt})) + '</span>' : '') +
       stopBtn + '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" data-act="gclk">' + tr(GCLK_TXT[sp.gclk]) + '</button></div>';
-  } else if (S.ui.mode === 'foul') {
-    sub = '<div class="row"' + subStyle + '>' + stopBtn + '</div>';
   }
   const modes = modesOf(sp);
   const tot = side => {
-    const f = g.ev.filter(e => e.t === 'foul' && e.s === side).length, n = toCount(g, sp, side), lim = sp.toLimit;
-    return '<div class="scl row" style="gap:8px;margin-top:6px;' + (side === 'home' ? 'justify-content:flex-end' : '') + '">' + (sp.fouls ? '<b>' + tr('Fouls') + ' ' + f + '</b>' : '') +
+    const f = g.ev.filter(e => e.s === side && isFoul(sp, e)).length, n = toCount(g, sp, side), lim = sp.toLimit;
+    return '<div class="scl row" style="gap:8px;margin-top:6px;' + (side === 'home' ? 'justify-content:flex-end' : '') + '">' + (hasFouls(sp) ? '<b>' + tr('Fouls') + ' ' + f + '</b>' : '') +
       (sp.timeouts ? '<button data-act="to" data-side="' + side + '" style="min-height:40px;' + (lim && n >= lim ? 'border-color:var(--warn);color:var(--warn)' : '') + '">' + tr('Timeout') + ' ' + n + (lim ? '/' + lim : '') + '</button>' : '') + '</div>';
   };
   const scoreBar = '<div class="sc"><div class="sh" style="text-align:right"><div class="tn" style="color:var(--home)">' + esc(g.home.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('home')) + '</div>' : '') + tot('home') + '</div>' +
     '<div class="sn">' + (sp.scoring ? score(g, 'home') + ' : ' + score(g, 'away') : tr('vs')) + '</div><div class="sh"><div class="tn" style="color:var(--away)">' + esc(g.away.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('away')) + '</div>' : '') + tot('away') + '</div></div>';
-  const kind = e => e.t === 'goal' ? esc(sp.score) : e.t === 'foul' ? tr('Foul') : esc(e.cn || tr('Penalty'));
+  const kind = e => e.t === 'goal' ? esc(sp.score) : esc(e.cn || tr('Penalty'));
   const openRow = open.length ? '<div class="row"' + subStyle + '><span class="mute small">' + tr('Assign unknown') + '</span>' +
     open.map(e => '<button class="' + (e === sel ? 'on' : '') + '" data-act="assign" data-id="' + e.id + '">' + (e.s === 'home' ? 'H' : 'A') + ' · ' + kind(e) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + hms(e.ts) + '</button>').join('') +
     (sel ? '<b style="color:var(--acc)">' + tr('Now tap the player of {name}', {name: esc(g[sel.s].name)}) + '</b>' : '') + '</div>' : '';
+  const keypad = clockRow(sp), pad = keypad ? '<aside class="kpside">' + keypad + '</aside>' : '';
   return '<div class="card top"><div class="row"><button data-act="per" data-d="-1">−</button><b style="font-size:20px">' + esc(perTxt(sp, g.per)) + '</b><button data-act="per" data-d="1">+</button>' +
     '<span style="width:1px;height:32px;background:var(--line);margin:0 4px"></span>' +
-    (modes.includes('goal') ? mb('goal', esc(sp.score)) : '') + (modes.includes('foul') ? mb('foul', tr('Foul')) : '') + (modes.includes('pen') ? mb('pen', tr('Penalty')) : '') + '</div>' +
+    (modes.includes('goal') ? mb('goal', esc(sp.score)) : '') + (modes.includes('pen') ? mb('pen', penLabel(sp)) : '') + '</div>' +
     scoreBar +
     '<div class="row"><button class="' + (S.ui.rb ? 'on' : '') + '" data-act="rbtoggle">' + tr('Schedule') + '</button><button class="' + (S.ui.evp ? 'on' : '') + '" data-act="evtoggle">' + tr('Events') + '</button></div>' +
     sub + openRow + '</div>' +
-    '<div class="play ' + (S.ui.rb ? '' : 'norb') + '">' + col('home') + col('away') + '<aside class="side">' + clockRow(sp) +
+    '<div class="play ' + (S.ui.rb ? '' : 'norb') + (pad ? ' haskp' : '') + '">' + pad + col('home') + col('away') + '<aside class="side">' +
     (g.tm.length ? '<div class="card"><button class="clk ' + (g.clk ? 'run' : 'stop') + '" data-act="clk">' + (g.clk ? tr('Play running (tap to stop)') : tr('Play stopped (tap to resume)')) + '</button><div id="timers" style="margin-top:8px">' + timersHtml(g) + '</div></div>' : '') +
     (S.ui.rb ? rbPanel(g) : '') +
     (S.ui.evp ? '<div class="card" id="evp"><h3>' + tr('Events') + '</h3>' + ev + '</div>' : '') + '</aside></div>';

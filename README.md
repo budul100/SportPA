@@ -35,7 +35,7 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 
 ### Setup and general
 
-- **Any sport**: periods, overtime, scoring and goal types, fouls, penalty cards and player tags are configurable per sport (see *Settings*).
+- **Any sport**: periods, overtime, scoring and goal types, penalty cards with foul limit and player tags are configurable per sport (see *Settings*).
 - **Teams**: import rosters by copy and paste (see *Roster import*), grouped by sport and sortable by number or last name.
 - **Offline first**: installable, works without a network, all data stays on the device.
 - **English and German**: follows the browser language, can be changed under *Data > Language*. Presets and your own entries are not translated.
@@ -62,12 +62,12 @@ Names written as `Vollmer, Sebastian` are imported as `Sebastian Vollmer` (also 
 
 ## Settings
 
-- **Sports**: name, periods and their names, overtime label, scoring and goal types, fouls and foul limit, timeouts, primary record type, *Keep mode*, penalty cards, game clock and reset of the Breaks checklist per period. Presets cover indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball.
-- **Penalty cards**: name, colour, suspension in seconds (e.g. `300, 600`; empty = none) and *out at* (`0` = never, `1` = first card, `2` = second card).
+- **Sports**: name, periods and their names, overtime label, scoring and goal types, foul limit, timeouts, primary record type, *Keep mode*, penalty cards, game clock and reset of the Breaks checklist per period. Presets cover indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball.
+- **Penalty cards**: name, colour, suspension in seconds (e.g. `300, 600`; empty = none) and *out at* (`0` = never, `1` = first card, `2` = second card). Cards marked as *Foul* also count together towards the foul limit of the sport (e.g. water polo: exclusion and penalty foul; basketball: foul).
 - **Player tags**: short codes with label and colour, e.g. `G` goalkeeper. *Priority* tags can be listed first or last in lineups.
 - **Intro order**: order of officials, away and home team, and coaches before or after the players. Can be changed per game under *Order* in the Check-in tab.
 
-Game clock direction and period length can also be changed per game in the Penalty row. A game keeps the settings it was created with, except for player tags and foul tracking (on/off), which follow the sport.
+Game clock direction and period length can also be changed per game in the Penalty row. A game keeps the settings it was created with, except for player tags, which follow the sport.
 
 ## Penalties and game clock
 
@@ -75,12 +75,12 @@ Game clock direction and period length can also be changed per game in the Penal
 
 - Choose a card, then tap the player. The countdown starts only when you confirm that play has resumed.
 - The screen warns shortly before the end and flashes on expiry until you confirm.
-- With *Stop clock on entry* a new foul or penalty also stops all running countdowns.
+- With *Stop clock on entry* (Penalty mode) a new foul or penalty also stops all running countdowns.
 
 **Game clock** (optional, off by default) records the scoreboard time and shows when a penalty ends.
 
 - Switch it on in the Penalty row: `↓ counts down`, `↑ per period` or `↑ whole game`.
-- Type the time on the keypad before tapping the player (`523` = 5:23, `45` = 0:45, `C` clears). The timer then shows e.g. `5:23 → 3:23`.
+- Type the time on the keypad (left column) before tapping the player (`523` = 5:23, `45` = 0:45, `C` clears). The timer then shows e.g. `5:23 → 3:23`.
 - `×` closes the keypad if you do not want to enter a time. Tap *Penalty* to show it again.
 - To add or correct it later, use *⏱ Game time* or tap the time line on the timer card.
 - A penalty that outlasts the period pauses at the period end. Restart it with *Start* in the next period. This needs the period length if the clock counts up.

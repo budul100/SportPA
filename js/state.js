@@ -31,6 +31,28 @@ function mkPlan(spId, S) {
   PH.forEach(([k]) => { const src = t ? t[k] : DEF.plan[k].map(x => ({t: x, d: ''})); out[k] = src.map(i => ({id: uid(), t: i.t, d: i.d || ''})); });
   return out;
 }
+/* Older data tracked fouls separately ("fouls" flag per sport). A foul is now a card that counts towards the foul limit.
+   Sports with exclusions (water polo) always get the combined counting. */
+function convertFouls(s) {
+  const on = !!s.fouls;
+  delete s.fouls;
+  if (s.primary === 'foul') s.primary = 'pen';
+  const excl = s.cards.find(c => c.id === 'excl');
+  if (!on && !excl) return;
+  const preset = DEF.sports.find(x => x.id === (OLD_SPORT_IDS[s.id] || s.id));
+  const marked = preset ? preset.cards.filter(c => c.foul) : [];
+  marked.forEach(p => {
+    const c = s.cards.find(x => x.id === p.id);
+    if (!c) { const i = s.cards.findIndex(x => x.id === 'excl'); s.cards.splice(i < 0 ? s.cards.length : i + 1, 0, clone(p)); return; }
+    c.foul = true;
+    if (c.id === 'excl') {
+      /* preset values only: own changes are kept */
+      if (String(c.durs) === '20') c.durs = p.durs.slice();
+      if (c.outAt === s.foulLimit) c.outAt = 0;
+    }
+  });
+  if (on && !s.cards.some(c => c.foul)) s.cards.unshift({id: 'foul', name: 'Foul', c: 1, durs: [], outAt: 0, foul: true});
+}
 /* Brings a sport definition (old or new format) to the current model */
 function normSport(s) {
   if (!Array.isArray(s.cards)) {
@@ -39,13 +61,15 @@ function normSport(s) {
   }
   delete s.pen;
   s.cards.forEach(c => { if (!c.id) c.id = uid(); if (!Array.isArray(c.durs)) c.durs = []; c.outAt = Math.max(0, parseInt(c.outAt, 10) || 0); c.c = (c.c || 0) % CARD_COLORS.length; });
+  s.foulLimit = Math.max(1, parseInt(s.foulLimit, 10) || 3);
+  if ('fouls' in s) convertFouls(s);
+  s.cards.forEach(c => { c.foul = !!c.foul; });
   if (s.otLabel == null) s.otLabel = 'OT';
   if (!GCLK_ORDER.includes(s.gclk)) s.gclk = 'off';
   s.perMin = Math.max(0, parseInt(s.perMin, 10) || 0);
   s.timeouts = !!s.timeouts; s.toLimit = Math.max(0, parseInt(s.toLimit, 10) || 0); s.toPer = !!s.toPer;
   if (s.scoring == null) s.scoring = true;
-  s.fouls = !!s.fouls; s.foulLimit = Math.max(1, parseInt(s.foulLimit, 10) || 3);
-  if (s.primary !== 'foul') s.primary = 'score';
+  if (s.primary !== 'pen') s.primary = 'score';
   if (!Array.isArray(s.goalTypes)) s.goalTypes = [];
   if (!Array.isArray(s.tags)) s.tags = [];
   if (!INTRO_ORDERS.some(o => o.join() === String(s.introOrder))) s.introOrder = INTRO_ORDERS[0].slice();
@@ -77,8 +101,13 @@ function migrate(S) {
     if (!g.sp) g.sp = clone(live || S.sports[0]);
     if (!Array.isArray(g.sp.tags) && live) g.sp.tags = clone(live.tags);
     upgrade(g.sp, g.sport);
-    /* foul tracking follows the current sport setting, like the player tags */
-    if (live) g.sp.fouls = !!live.fouls;
+    /* formerly separate foul events become entries of a foul card */
+    const fouls = g.ev.filter(e => e.t === 'foul');
+    if (fouls.length) {
+      let card = g.sp.cards.find(c => c.foul && !c.durs.length);
+      if (!card) { card = {id: 'foul', name: 'Foul', c: 1, durs: [], outAt: 0, foul: true}; g.sp.cards.unshift(card); }
+      fouls.forEach(e => Object.assign(e, {t: 'pen', c: card.id, cn: card.name, d: 0}));
+    }
     if (!g.plan) g.plan = mkPlan(g.sport, S);
     if (g.ref == null) g.ref = '';
     ['home', 'away'].forEach(sd => { if (!Array.isArray(g[sd].coaches)) g[sd].coaches = mkCoaches(g[sd].staff, true); });
@@ -152,15 +181,21 @@ const spOf = g => g.sp || S.sports[0];
 const perTxt = (sp, p) => p <= sp.periods ? sp.label + ' ' + p + '/' + sp.periods : sp.otLabel + (p - sp.periods);
 const perShort = (sp, p) => p <= sp.periods ? p + '/' + sp.periods : sp.otLabel + (p - sp.periods);
 /* entry modes a sport offers; baseMode is the one the app returns to (the sport's primary record type) */
-const modesOf = sp => [sp.scoring && 'goal', sp.fouls && 'foul', sp.cards.length && 'pen'].filter(Boolean);
-const baseMode = sp => { const m = modesOf(sp); return m.includes(sp.primary === 'foul' ? 'foul' : 'goal') ? (sp.primary === 'foul' ? 'foul' : 'goal') : (m[0] || null); };
+const modesOf = sp => [sp.scoring && 'goal', sp.cards.length && 'pen'].filter(Boolean);
+const baseMode = sp => { const m = modesOf(sp), p = sp.primary === 'pen' ? 'pen' : 'goal'; return m.includes(p) ? p : (m[0] || null); };
 const cardOf = (sp, id) => sp.cards.find(c => c.id === id) || null;
 const cardCol = c => CARD_COLORS[(c.c || 0) % CARD_COLORS.length];
+const hasFouls = sp => sp.cards.some(c => c.foul);
+/* a sport with just one foul card without suspension (e.g. basketball) calls the mode "Foul" */
+const foulOnly = sp => sp.cards.length === 1 && sp.cards[0].foul && !sp.cards[0].durs.length;
+const penLabel = sp => tr(foulOnly(sp) ? 'Foul' : 'Penalty');
+const isFoul = (sp, e) => e.t === 'pen' && !!(cardOf(sp, e.c) || {}).foul;
+const foulCnt = (g, sp, id) => g.ev.filter(e => e.e === id && isFoul(sp, e)).length;
 const cardCnt = (g, id, cardId) => g.ev.filter(e => e.t === 'pen' && e.e === id && (e.c || '') === cardId).length;
 /* Why a player is excluded (foul limit or a card with an exclusion threshold), '' if not */
 function outWhy(g, sp, id) {
   if (id === '?') return '';
-  if (sp.fouls && cnt(g, id, 'foul') >= sp.foulLimit) return 'Foul ' + sp.foulLimit;
+  if (hasFouls(sp) && foulCnt(g, sp, id) >= sp.foulLimit) return 'Foul ' + sp.foulLimit;
   const c = sp.cards.find(x => x.outAt > 0 && cardCnt(g, id, x.id) >= x.outAt);
   return c ? c.name : '';
 }

@@ -8,6 +8,8 @@ function langOf() { const l = S && S.ui.lang; return l === 'en' || l === 'de' ? 
 function tr(s, v) { let r = (LANG === 'de' && DE[s]) || s; if (v) r = r.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m); return r; }
 const DE = {
   "Sure?": "Sicher?",
+  "Counts as foul": "Zählt als Foul",
+  "Cards marked as Foul count together. The player is out at this number of fouls:": "Als Foul markierte Karten zählen zusammen. Bei dieser Anzahl Fouls ist die Person raus:",
   "Hide keypad": "Ziffernblock ausblenden",
   "Undo": "Rückgängig",
   "Another team block \"{name}\" was ignored": "Weiterer Teamblock \"{name}\" wurde ignoriert",
@@ -80,8 +82,6 @@ const DE = {
   "Scoring (Goal, Point, Run ...)": "Wertung (Tor, Punkt, Run ...)",
   "Tracked": "Erfasst",
   "Off": "Aus",
-  "Fouls per player": "Fouls pro Spieler",
-  "fouls until out": "Fouls bis zum Ausschluss",
   "Timeouts per team (shown in the score bar of the Game tab)": "Auszeiten pro Team (in der Ergebnisleiste im Tab Spiel)",
   "allowed (0 = no limit)": "erlaubt (0 = unbegrenzt)",
   "Counted per {p}": "Gezählt pro {p}",
@@ -104,7 +104,7 @@ const DE = {
   "Short codes shown next to a player, also recognised by the roster import. Priority tags are listed first in lineups.": "Kurzkürzel neben einem Spieler, auch vom Kader-Import erkannt. Prioritäts-Tags stehen in den Aufstellungen zuerst.",
   "+ Tag": "+ Tag",
   "+ Sport": "+ Sportart",
-  "Changes apply to new games. Existing games keep the settings they were created with, except for player tags and foul tracking (on/off), which always follow the sport.": "Änderungen gelten für neue Spiele. Bestehende Spiele behalten ihre Einstellungen, außer den Spieler-Tags und der Foulerfassung (an/aus), die immer der Sportart folgen.",
+  "Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.": "Änderungen gelten für neue Spiele. Bestehende Spiele behalten ihre Einstellungen, außer den Spieler-Tags, die immer der Sportart folgen.",
   "No officials entered": "Keine Schiedsrichter eingetragen",
   "Nobody checked in for {name}": "Niemand eingecheckt bei {name}",
   "{n} checked in without number": "{n} eingecheckt ohne Nummer",

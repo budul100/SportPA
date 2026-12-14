@@ -78,14 +78,10 @@ const acts = {
   'sp-brk'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.brkReset = x.brkReset === false; save(); render(); },
   'sp-gclk'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.gclk = GCLK_ORDER[(GCLK_ORDER.indexOf(x.gclk) + 1) % GCLK_ORDER.length]; save(); render(); },
   'sp-keep'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.keep = !x.keep; save(); render(); },
-  'sp-fouls'(el) {
-    const s = S.sports.find(x => x.id === el.dataset.id); s.fouls = !s.fouls;
-    S.games.filter(g => g.sport === s.id).forEach(g => { g.sp.fouls = s.fouls; });
-    save(); render();
-  },
   'sp-scoring'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.scoring = !s.scoring; save(); render(); },
   'sp-prim'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.primary = el.dataset.v; save(); render(); },
-  'card-add'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.cards.push({id: uid(), name: '', c: s.cards.length % CARD_COLORS.length, durs: [], outAt: 0}); save(); render(); },
+  'card-add'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.cards.push({id: uid(), name: '', c: s.cards.length % CARD_COLORS.length, durs: [], outAt: 0, foul: false}); save(); render(); },
+  'card-foul'(el) { const c = S.sports.find(x => x.id === el.dataset.id).cards.find(x => x.id === el.dataset.cid); c.foul = !c.foul; save(); render(); },
   'card-col'(el) { const c = S.sports.find(x => x.id === el.dataset.id).cards.find(x => x.id === el.dataset.cid); c.c = (c.c + 1) % CARD_COLORS.length; save(); render(); },
   'card-del'(el) { if (!arm(el)) return; const s = S.sports.find(x => x.id === el.dataset.id); s.cards = s.cards.filter(x => x.id !== el.dataset.cid); save(); render(); },
   'defs-reset'(el) {
@@ -236,10 +232,6 @@ const acts = {
       if (k) e.k = k;
       g.ev.push(e); S.ui.gt = '';
       toast(sp.score + (k ? ' · ' + k : '') + ' ' + sd + ': ' + nm + ' (' + score(g, 'home') + ':' + score(g, 'away') + ')', true);
-    } else if (mode === 'foul') {
-      g.ev.push({id: uid(), ts: Date.now(), p: g.per, s: side, e: id, t: 'foul'});
-      const n = id === '?' ? unkCnt(g, side, 'foul') : cnt(g, id, 'foul');
-      toast(tr('Foul') + ' ' + sd + ': ' + nm + (id === '?' ? ' (' + n + ')' : ' (' + n + '/' + sp.foulLimit + ')' + (n >= sp.foulLimit ? ' ' + tr('OUT') : '')), true);
     } else if (mode === 'pen') {
       const c = cardOf(sp, S.ui.card) || sp.cards[0], dur = c.durs.includes(S.ui.pen) ? S.ui.pen : (c.durs[0] || 0), tid = dur ? uid() : null;
       if (tid) g.tm.push({id: tid, side, label: id === '?' ? '?' : (ent.n ? '#' + ent.n + ' ' : '') + lastName(ent.name), cn: c.name, dur: dur * 1000, rem: dur * 1000, st: 'wait'});
@@ -253,7 +245,8 @@ const acts = {
         else if (gs !== '') { penGT(sp, e, tid && g.tm.find(x => x.id === tid), gs); gx = ' · ' + gtSum(sp, e); }
         S.ui.gc = '';
       }
-      toast(c.name + (dur ? ' ' + fmtDur(dur) : '') + ' ' + sd + ': ' + nm + (outWhy(g, sp, id) ? ' ' + tr('OUT') : '') + gx + (dur ? ' (' + tr('starts when play resumes') + ')' : ''), true);
+      const fouls = c.foul && id !== '?' ? ' (' + foulCnt(g, sp, id) + '/' + sp.foulLimit + ')' : '';
+      toast(c.name + (dur ? ' ' + fmtDur(dur) : '') + ' ' + sd + ': ' + nm + fouls + (outWhy(g, sp, id) ? ' ' + tr('OUT') : '') + gx + (dur ? ' (' + tr('starts when play resumes') + ')' : ''), true);
     }
     if (mode !== baseMode(sp) && !sp.keep) S.ui.mode = baseMode(sp);
     if (mode !== 'goal' && S.ui.stopClk) g.clk = false;

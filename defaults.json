@@ -26,7 +26,6 @@
    "otLabel": "OT",
    "score": "Goal",
    "scoring": true,
-   "fouls": false,
    "foulLimit": 3,
    "primary": "score",
    "keep": false,
@@ -86,7 +85,6 @@
    "otLabel": "OT",
    "score": "Goal",
    "scoring": true,
-   "fouls": false,
    "foulLimit": 3,
    "primary": "score",
    "keep": false,
@@ -149,7 +147,6 @@
    "otLabel": "OT",
    "score": "Goal",
    "scoring": true,
-   "fouls": true,
    "foulLimit": 3,
    "primary": "score",
    "keep": false,
@@ -169,11 +166,9 @@
      "id": "excl",
      "name": "Exclusion",
      "c": 4,
-     "durs": [
-      20
-     ],
-     "outAt": 3
-    },
+     "durs": [18],
+     "outAt": 0, "foul": true},
+    {"id": "penfoul", "name": "Penalty foul", "c": 1, "durs": [], "outAt": 0, "foul": true},
     {
      "id": "red",
      "name": "Red",
@@ -196,7 +191,6 @@
    "otLabel": "OT",
    "score": "Point",
    "scoring": true,
-   "fouls": false,
    "foulLimit": 3,
    "primary": "score",
    "keep": false,
@@ -224,7 +218,6 @@
    "otLabel": "OT",
    "score": "Basket",
    "scoring": true,
-   "fouls": true,
    "foulLimit": 5,
    "primary": "score",
    "keep": false,
@@ -235,7 +228,9 @@
    "tags": [
     {"code": "C", "label": "Captain", "c": 2, "top": false}
    ],
-   "cards": []
+   "cards": [
+    {"id": "foul", "name": "Foul", "c": 1, "durs": [], "outAt": 0, "foul": true}
+   ]
   },
   {
    "id": "ice-hockey",
@@ -248,7 +243,6 @@
    "otLabel": "OT",
    "score": "Goal",
    "scoring": true,
-   "fouls": false,
    "foulLimit": 3,
    "primary": "score",
    "keep": false,
@@ -307,7 +301,6 @@
    "otLabel": "OT",
    "score": "Goal",
    "scoring": true,
-   "fouls": false,
    "foulLimit": 3,
    "primary": "score",
    "keep": false,
@@ -355,7 +348,6 @@
    "otLabel": "OT",
    "score": "Run",
    "scoring": true,
-   "fouls": false,
    "foulLimit": 3,
    "primary": "score",
    "keep": false,
