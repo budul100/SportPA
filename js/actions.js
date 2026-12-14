@@ -7,6 +7,20 @@ function mapFlags(spId, fn) {
 }
 const findE = (g, side, id) => g.roster[side].find(e => e.id === id);
 const planItem = (g, ph, id) => g.plan[ph].find(i => i.id === id);
+/* every entry shows the event log for the announcement and hides the schedule */
+function showLog() {
+  S.ui.evp = true; S.ui.rb = false;
+  save(); render();
+  const log = $('#evp'); if (log) log.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+/* a tap in substitution mode: first the starting lineup, afterwards bench players wait and court players are marked to leave */
+const lineupSize = (g, sp, side) => Math.min(sp.onCourt, g.roster[side].filter(e => e.on).length);
+function tapSub(g, sp, side, id) {
+  if (id === '?') return;
+  const u = subOf(g, side), flip = list => list.includes(id) ? list.filter(x => x !== id) : list.concat(id);
+  if (!u.set) { u.court = flip(u.court); u.set = u.court.length >= lineupSize(g, sp, side); return; }
+  if (u.court.includes(id)) u.out = flip(u.out); else u.in = flip(u.in);
+}
 const acts = {
   view(el) {
     dataMsg = ''; if (el.dataset.v === 'play' && S.ui.view !== 'play') { if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(cur())); S.ui.gt = ''; S.ui.gcHide = false; }
@@ -78,6 +92,8 @@ const acts = {
   'sp-brk'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.brkReset = x.brkReset === false; save(); render(); },
   'sp-gclk'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.gclk = GCLK_ORDER[(GCLK_ORDER.indexOf(x.gclk) + 1) % GCLK_ORDER.length]; save(); render(); },
   'sp-keep'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.keep = !x.keep; save(); render(); },
+  'sp-set'(el) { const s = sportById(el.dataset.id); s.setScore = !s.setScore; save(); render(); },
+  'sp-subs'(el) { const s = sportById(el.dataset.id); s.subs = !s.subs; save(); render(); },
   'sp-scoring'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.scoring = !s.scoring; save(); render(); },
   'sp-prim'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.primary = el.dataset.v; save(); render(); },
   'card-add'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.cards.push({id: uid(), name: '', c: s.cards.length % CARD_COLORS.length, durs: [], outAt: 0, foul: false}); save(); render(); },
@@ -181,7 +197,7 @@ const acts = {
   pdur(el) { S.ui.pen = parseInt(el.dataset.d, 10); save(); render(); },
   pcard(el) { S.ui.card = el.dataset.id; save(); render(); },
   gtype(el) { S.ui.gt = el.dataset.t; save(); render(); },
-  per(el) { const g = cur(); g.per = Math.max(1, Math.min(99, g.per + parseInt(el.dataset.d, 10))); save(); render(); },
+  per(el) { const g = cur(); g.over = false; g.per = Math.max(1, Math.min(99, g.per + parseInt(el.dataset.d, 10))); save(); render(); },
   clk() { const g = cur(); g.clk = !g.clk; if (g.clk) startWaiting(g); lastTick = performance.now(); save(); render(); },
   'tm-start'(el) {
     const g = cur(), t = g.tm.find(x => x.id === el.dataset.id); if (!t) return;
@@ -211,6 +227,34 @@ const acts = {
     }
     penGT(sp, e, t, secs); S.ui.gc = ''; save(); render(); toast(tr('Game time') + ' ' + gtSum(sp, e));
   },
+  pval(el) { S.ui.pv = +el.dataset.v; save(); render(); },
+  tpoint(el) {
+    const g = cur(), sp = spOf(g), side = el.dataset.side;
+    if (g.over) return;
+    g.ev.push({id: uid(), ts: Date.now(), p: g.per, s: side, e: '-', t: 'goal'});
+    toast(sp.score + ' ' + g[side].name + ' (' + score(g, 'home') + ':' + score(g, 'away') + ')', true);
+    showLog();
+  },
+  endset() {
+    const g = cur(), sp = spOf(g), w = setWinner(g, sp); if (!w) return;
+    /* the deciding set stays on screen, otherwise the next one starts */
+    if (setsWon(g, w) + 1 > sp.periods / 2) g.over = true; else g.per++;
+    save(); render();
+    toast(tr('Sets') + ' ' + setsWon(g, 'home') + ' : ' + setsWon(g, 'away'));
+  },
+  subdo(el) {
+    const g = cur(), side = el.dataset.side, u = subOf(g, side);
+    if (!u.in.length && !u.out.length) return;
+    const e = {id: uid(), ts: Date.now(), p: g.per, s: side, e: '-', t: 'sub', in: u.in, out: u.out};
+    u.court = u.court.filter(id => !u.out.includes(id)).concat(u.in);
+    u.in = []; u.out = [];
+    g.ev.push(e);
+    const other = subOf(g, side === 'home' ? 'away' : 'home');
+    if (!other.in.length && !other.out.length) S.ui.mode = baseMode(spOf(g));
+    toast(g[side].name + ': ' + subTxt(g, e), true);
+    showLog();
+  },
+  sublineup(el) { if (!arm(el)) return; Object.assign(subOf(cur(), el.dataset.side), {court: [], set: false, in: [], out: []}); save(); render(); },
   assign(el) { assignId = assignId === el.dataset.id ? null : el.dataset.id; render(); },
   tap(el) {
     const g = cur(), sp = spOf(g), side = el.dataset.side, id = el.dataset.id, mode = S.ui.mode;
@@ -225,11 +269,14 @@ const acts = {
       save(); render(); return;
     }
     if (!mode) return;
+    if (mode === 'sub') { tapSub(g, sp, side, id); save(); render(); return; }
     const ent = id === '?' ? {n: '?', name: tr('Unknown')} : findE(g, side, id);
     const nm = (ent.n && id !== '?' ? '#' + ent.n + ' ' : '') + ent.name, sd = side === 'home' ? tr('Home') : tr('Away');
     if (mode === 'goal') {
       const k = sp.goalTypes.includes(S.ui.gt) ? S.ui.gt : '', e = {id: uid(), ts: Date.now(), p: g.per, s: side, e: id, t: 'goal'};
       if (k) e.k = k;
+      if (sp.ptVals.length) e.v = S.ui.pv || defPts(sp);
+      S.ui.pv = defPts(sp);
       g.ev.push(e); S.ui.gt = '';
       toast(sp.score + (k ? ' · ' + k : '') + ' ' + sd + ': ' + nm + ' (' + score(g, 'home') + ':' + score(g, 'away') + ')', true);
     } else if (mode === 'pen') {
@@ -250,13 +297,10 @@ const acts = {
     }
     if (mode !== baseMode(sp) && !sp.keep) S.ui.mode = baseMode(sp);
     if (mode !== 'goal' && S.ui.stopClk) g.clk = false;
-    /* every entry shows the event log for the announcement and hides the schedule */
-    S.ui.evp = true; S.ui.rb = false;
-    save(); render();
-    const log = $('#evp'); if (log) log.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    showLog();
   },
-  undo() { const g = cur(); const e = g.ev.pop(); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); if (!g.tm.length) g.clk = false; $('#toast').className = ''; save(); render(); },
-  evdel(el) { if (!arm(el, tr('Sure?'))) return; const g = cur(); const e = g.ev.find(x => x.id === el.dataset.id); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); g.ev = g.ev.filter(x => x.id !== el.dataset.id); if (!g.tm.length) g.clk = false; save(); render(); },
+  undo() { const g = cur(); const e = g.ev.pop(); if (e && e.t === 'sub') revertSub(g, e); if (e && e.t === 'goal') g.over = false; if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); if (!g.tm.length) g.clk = false; $('#toast').className = ''; save(); render(); },
+  evdel(el) { if (!arm(el, tr('Sure?'))) return; const g = cur(); const e = g.ev.find(x => x.id === el.dataset.id); if (e && e.t === 'sub') revertSub(g, e); if (e && e.t === 'goal') g.over = false; if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); g.ev = g.ev.filter(x => x.id !== el.dataset.id); if (!g.tm.length) g.clk = false; save(); render(); },
   tmx(el) { const g = cur(), t0 = g.tm.find(t => t.id === el.dataset.id); if (t0 && t0.st !== 'done' && !arm(el)) return; g.tm = g.tm.filter(t => t.id !== el.dataset.id); if (!g.tm.some(t => t.st === 'run')) g.clk = false; save(); render(); },
   /* data */
   exp() { const b = new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'sportpa-backup-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); },
@@ -308,9 +352,10 @@ const inps = {
   gorder(el) { spOf(cur()).introOrder = el.value.split(','); },
   sp(el) {
     const s = S.sports.find(x => x.id === el.dataset.id), k = el.dataset.k, v = el.value;
-    if (k === 'periods' || k === 'foulLimit') s[k] = Math.max(1, parseInt(v, 10) || 1);
+    if (['periods', 'foulLimit', 'setPts', 'lastPts', 'onCourt'].includes(k)) s[k] = Math.max(1, parseInt(v, 10) || 1);
     else if (k === 'toLimit') s.toLimit = Math.max(0, parseInt(v, 10) || 0);
     else if (k === 'perMin') s.perMin = Math.max(0, parseInt(v, 10) || 0);
+    else if (k === 'ptVals') s.ptVals = [...new Set(v.split(/[,\s]+/).map(x => parseInt(x, 10)).filter(x => x > 0))];
     else if (k === 'goalTypes') s.goalTypes = [...new Set(v.split(',').map(x => x.trim()).filter(Boolean))];
     else s[k] = v;
   },

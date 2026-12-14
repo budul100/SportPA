@@ -31,6 +31,8 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 
 - **One-tap tracking**: goals, fouls, penalties and timeouts, with running score, scorers, event log and undo. Each goal, foul or penalty shows the event log for the announcement and hides the schedule.
 - **Unknown player**: record now, assign the player later.
+- **Sets and points**: score per set with sets won and team points (volleyball), 1, 2 or 3 points per basket (basketball).
+- **Substitutions**: mark who is waiting and who leaves, then announce the change (see *Substitutions*).
 - **Penalty timers**: countdowns with warnings, optionally linked to the scoreboard time (see *Penalties and game clock*).
 
 ### Setup and general
@@ -60,9 +62,13 @@ Copy a roster table and paste it under *Teams > New team* (choose the sport firs
 
 Names written as `Vollmer, Sebastian` are imported as `Sebastian Vollmer` (also for coaches, if only one word or a name particle such as `van` precedes the comma). Players without a number are imported without one. The import warns about duplicate numbers, duplicate names and players without number, and removes entries that appear twice (common when copying from a layout with repeated blocks). Numbers can stand before the name or below it (name first, then number). The layout is detected from the last entry of the pasted block. A name written twice in a row (for example once with an abbreviation like `K`) is imported once. When numbers come before the names, the first line before the first number is used as team name.
 
+## Substitutions
+
+Optional per sport, on by default for basketball. In *Substitution* mode, tap the starting lineup of both teams once. Afterwards tap the bench players who are waiting to come in, and at the change the players who leave, then *Substitute*. The event log shows who came in and who left. *Undo* or deleting the entry reverts the change.
+
 ## Settings
 
-- **Sports**: name, periods and their names, overtime label, scoring and goal types, foul limit, timeouts, primary record type, *Keep mode*, penalty cards, game clock and reset of the Breaks checklist per period. Presets cover indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball.
+- **Sports**: name, periods and their names, overtime label, scoring and goal types, point values, set scoring, substitutions, foul limit, timeouts, primary record type, *Keep mode*, penalty cards, game clock and reset of the Breaks checklist per period. Presets cover indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball.
 - **Penalty cards**: name, colour, suspension in seconds (e.g. `300, 600`; empty = none) and *out at* (`0` = never, `1` = first card, `2` = second card). Cards marked as *Foul* also count together towards the foul limit of the sport (e.g. water polo: exclusion and penalty foul; basketball: foul).
 - **Player tags**: short codes with label and colour, e.g. `G` goalkeeper. *Priority* tags can be listed first or last in lineups.
 - **Intro order**: order of officials, away and home team, and coaches before or after the players. Can be changed per game under *Order* in the Check-in tab.
@@ -80,7 +86,7 @@ Game clock direction and period length can also be changed per game in the Penal
 **Game clock** (optional, off by default) records the scoreboard time and shows when a penalty ends.
 
 - Switch it on in the Penalty row: `↓ counts down`, `↑ per period` or `↑ whole game`.
-- Type the time on the keypad (left column) before tapping the player (`523` = 5:23, `45` = 0:45, `C` clears). The timer then shows e.g. `5:23 → 3:23`.
+- Type the time on the keypad (left column, above the running penalties) before tapping the player (`523` = 5:23, `45` = 0:45, `C` clears). The timer then shows e.g. `5:23 → 3:23`.
 - `×` closes the keypad if you do not want to enter a time. Tap *Penalty* to show it again.
 - To add or correct it later, use *⏱ Game time* or tap the time line on the timer card.
 - A penalty that outlasts the period pauses at the period end. Restart it with *Start* in the next period. This needs the period length if the clock counts up.

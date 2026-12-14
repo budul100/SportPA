@@ -61,9 +61,11 @@ textarea[data-auto]{overflow:hidden;resize:none}
 @media(max-width:700px){.play,.play.norb{grid-template-columns:1fr}}
 .side{position:sticky;top:72px;max-height:calc(100vh - 84px);overflow:auto;padding-right:2px}
 @media(max-width:1150px){.side{position:static;max-height:none}}
-/* game time keypad: own column left of the rosters, only while it is shown */
+/* left column: game time keypad and penalty timers */
 .play.haskp{grid-template-columns:240px 1fr 1fr 300px}
-.kpside{position:sticky;top:72px}
+.kpside{position:sticky;top:72px;max-height:calc(100vh - 84px);overflow:auto}
+.kpside .tm{flex-wrap:wrap}
+.kpside .tm .tt{font-size:26px}
 .kpside .card>.row:first-child{gap:4px}
 .kpside .gcv{min-width:0}
 .kpside [data-act="gchide"]{padding:0 10px}
@@ -71,7 +73,7 @@ textarea[data-auto]{overflow:hidden;resize:none}
 .play.haskp .pc{gap:6px;padding:6px}
 .play.haskp .pc .n{min-width:36px}
 @media(max-width:1150px){.play.haskp{grid-template-columns:240px 1fr 1fr}.play .kpside{grid-column:auto}}
-@media(max-width:700px){.play.haskp{grid-template-columns:1fr}.kpside{position:static}}
+@media(max-width:700px){.play.haskp{grid-template-columns:1fr}.kpside{position:static;max-height:none}}
 .col h3{display:flex;justify-content:space-between}
 .col.home h3{color:var(--home)}.col.away h3{color:var(--away)}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}
@@ -139,6 +141,11 @@ body.alarm-warn #flash{display:block;animation:fwarn .8s infinite alternate}
 .row input{min-width:0}
 #evp{scroll-margin:80px 0 12px}
 .warnbox ul{margin:0;padding-left:18px}
+/* substitutions: on court, on the bench, waiting to come in */
+.pc.court{box-shadow:inset 0 0 0 2px var(--ok)}
+.pc.bench{opacity:.6}
+.pc.waits{opacity:1;outline:2px dashed var(--acc);outline-offset:-4px}
+.p-in{background:#1c3350;color:var(--acc)}.p-out{background:#4a2326;color:#ffb3b6}
 .play .col.target{outline:2px dashed var(--acc);outline-offset:4px;border-radius:8px}
 .brandimg{height:36px;width:36px;border-radius:8px;align-self:center;margin:0 6px 0 2px}
 nav button .ico{width:22px;height:22px}

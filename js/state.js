@@ -74,6 +74,13 @@ function normSport(s) {
   if (!Array.isArray(s.tags)) s.tags = [];
   if (!INTRO_ORDERS.some(o => o.join() === String(s.introOrder))) s.introOrder = INTRO_ORDERS[0].slice();
   s.coachFirst = !!s.coachFirst;
+  /* set scoring, point values and substitutions: data from older versions takes them from the preset of the same sport */
+  const preset = DEF.sports.find(x => x.id === (OLD_SPORT_IDS[s.id] || s.id));
+  ['setScore', 'setPts', 'lastPts', 'ptVals', 'subs', 'onCourt'].forEach(k => { if (s[k] === undefined && preset && preset[k] !== undefined) s[k] = clone(preset[k]); });
+  s.setScore = !!s.setScore; s.subs = !!s.subs;
+  s.setPts = Math.max(1, parseInt(s.setPts, 10) || 25); s.lastPts = Math.max(1, parseInt(s.lastPts, 10) || 15);
+  s.onCourt = Math.max(1, parseInt(s.onCourt, 10) || 5);
+  if (!Array.isArray(s.ptVals)) s.ptVals = [];
   return s;
 }
 const toArr = f => Array.isArray(f) ? f : String(f || '').split('').filter(Boolean);
@@ -181,8 +188,20 @@ const spOf = g => g.sp || S.sports[0];
 const perTxt = (sp, p) => p <= sp.periods ? sp.label + ' ' + p + '/' + sp.periods : sp.otLabel + (p - sp.periods);
 const perShort = (sp, p) => p <= sp.periods ? p + '/' + sp.periods : sp.otLabel + (p - sp.periods);
 /* entry modes a sport offers; baseMode is the one the app returns to (the sport's primary record type) */
-const modesOf = sp => [sp.scoring && 'goal', sp.cards.length && 'pen'].filter(Boolean);
+const modesOf = sp => [sp.scoring && 'goal', sp.cards.length && 'pen', sp.subs && 'sub'].filter(Boolean);
 const baseMode = sp => { const m = modesOf(sp), p = sp.primary === 'pen' ? 'pen' : 'goal'; return m.includes(p) ? p : (m[0] || null); };
+/* point value preselected in the Game tab (2 in basketball), 1 if the sport has no point values */
+const defPts = sp => !sp.ptVals.length ? 1 : sp.ptVals.includes(2) ? 2 : sp.ptVals[0];
+/* substitution state of one team: players on court, waiting to come in, marked to leave; 'set' once the starting lineup is complete */
+function subOf(g, side) {
+  if (!g.sub) g.sub = {};
+  return g.sub[side] || (g.sub[side] = {court: [], set: false, in: [], out: []});
+}
+/* reverts a substitution when its event is removed */
+function revertSub(g, e) {
+  const u = subOf(g, e.s);
+  u.court = u.court.filter(id => !e.in.includes(id)).concat(e.out.filter(id => !u.court.includes(id)));
+}
 const cardOf = (sp, id) => sp.cards.find(c => c.id === id) || null;
 const cardCol = c => CARD_COLORS[(c.c || 0) % CARD_COLORS.length];
 const hasFouls = sp => sp.cards.some(c => c.foul);
