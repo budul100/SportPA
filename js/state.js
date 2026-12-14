@@ -23,7 +23,7 @@ const GCLK_TXT = {off: 'Game clock: off', down: 'Clock ↓ counts down', up: 'Cl
 function blank() {
   const sp = DEF.sports.find(x => x.id === DEF.defaultSport) || DEF.sports[0];
   return {teams: [], games: [], sports: clone(DEF.sports).map(normSport), templates: {}, cur: null,
-    ui: {view: 'games', team: null, lang: 'auto', dt: 'app', ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: 'first', side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false, stopClk: false,
+    ui: {view: 'games', team: null, lang: 'auto', dt: 'app', ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: 'first', side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false, stopGoal: false, stopPen: false,
       draft: {sport: sp.id, home: '', away: '', date: today(), from: ''}}};
 }
 function mkPlan(spId, S) {
@@ -85,6 +85,8 @@ function normSport(s) {
 }
 const toArr = f => Array.isArray(f) ? f : String(f || '').split('').filter(Boolean);
 function migrate(S) {
+  /* the former single option applied to penalties only */
+  if (S.ui && 'stopClk' in S.ui) { S.ui.stopPen = !!S.ui.stopClk; delete S.ui.stopClk; }
   const sid = id => OLD_SPORT_IDS[id] || id;
   /* Older data has one global tag list and one global "coaches first" switch; both now belong to the sport */
   const oldTags = Array.isArray(S.tags) ? S.tags : null, oldCoachFirst = S.ui.coachFirst;

@@ -408,13 +408,16 @@ function viewPlay() {
   };
   const subStyle = ' style="flex-basis:100%;border-top:1px solid var(--line);padding-top:8px"';
   let sub = '';
-  const stopBtn = '<button class="' + (S.ui.stopClk ? 'on' : '') + '" style="margin-left:auto" data-act="stopclk">' + tr(S.ui.stopClk ? 'Stop clock on entry: on' : 'Stop clock on entry: off') + '</button>';
-  if (S.ui.mode === 'goal' && (sp.goalTypes.length || sp.ptVals.length)) {
+  /* the clock only drives penalty timers, so sports without suspensions get no stop option */
+  const stopBtn = (key, on, off) => sp.cards.some(c => c.durs.length) || g.tm.length
+    ? '<button class="' + (S.ui[key] ? 'on' : '') + '" style="margin-left:auto" data-act="stopclk" data-k="' + key + '">' + tr(S.ui[key] ? on : off) + '</button>' : '';
+  const goalStop = stopBtn('stopGoal', 'Stop clock on goal: on', 'Stop clock on goal: off');
+  if (S.ui.mode === 'goal' && (sp.goalTypes.length || sp.ptVals.length || goalStop)) {
     const pts = sp.ptVals.length ? '<span class="mute small">' + tr('Points') + '</span>' +
       sp.ptVals.map(v => '<button class="kp ' + (S.ui.pv === v ? 'on' : '') + '" data-act="pval" data-v="' + v + '">' + v + '</button>').join('') : '';
     const types = sp.goalTypes.length ? '<span class="mute small">' + tr('Type') + '</span><button class="' + (!S.ui.gt ? 'on' : '') + '" data-act="gtype" data-t="">' + tr('Regular') + '</button>' +
       sp.goalTypes.map(t => '<button class="' + (S.ui.gt === t ? 'on' : '') + '" data-act="gtype" data-t="' + esc(t) + '">' + esc(t) + '</button>').join('') : '';
-    sub = '<div class="row"' + subStyle + '>' + pts + types + '</div>';
+    sub = '<div class="row"' + subStyle + '>' + pts + types + goalStop + '</div>';
   } else if (S.ui.mode === 'sub') {
     const info = side => {
       const u = subOf(g, side), name = '<b style="color:var(--' + side + ')">' + esc(g[side].name) + '</b> ';
@@ -431,7 +434,7 @@ function viewPlay() {
       sp.cards.map(k => '<button style="border-color:' + cardCol(k) + ';' + (k.id === c.id ? 'background:' + cardCol(k) + ';color:#04121f;font-weight:700' : 'color:' + cardCol(k)) + '" data-act="pcard" data-id="' + esc(k.id) + '">' + esc(k.name) + '</button>').join('') +
       (c.durs.length ? '<span class="mute small">' + tr('Suspension') + '</span>' + c.durs.map(d => '<button class="' + (S.ui.pen === d ? 'on' : '') + '" data-act="pdur" data-d="' + d + '">' + fmtDur(d) + '</button>').join('') : '<span class="mute small">' + tr('No suspension') + '</span>') +
       (c.outAt ? '<span class="mute small">' + (c.outAt === 1 ? tr('Player is out') : tr('Player is out at card {n}', {n: c.outAt})) + '</span>' : '') +
-      stopBtn + '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" data-act="gclk">' + tr(GCLK_TXT[sp.gclk]) + '</button></div>';
+      stopBtn('stopPen', 'Stop clock on penalty: on', 'Stop clock on penalty: off') + '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" data-act="gclk">' + tr(GCLK_TXT[sp.gclk]) + '</button></div>';
   }
   const modes = modesOf(sp);
   const tot = side => {

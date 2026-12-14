@@ -9,6 +9,10 @@ function tr(s, v) { let r = (LANG === 'de' && DE[s]) || s; if (v) r = r.replace(
 /* user-defined terms (period name, scoring name) inside a sentence: German nouns keep their capital letter */
 const inText = s => LANG === 'de' ? s : s.toLowerCase();
 const DE = {
+  "Stop clock on goal: on": "Uhr bei Tor stoppen: an",
+  "Stop clock on goal: off": "Uhr bei Tor stoppen: aus",
+  "Stop clock on penalty: on": "Uhr bei Strafe stoppen: an",
+  "Stop clock on penalty: off": "Uhr bei Strafe stoppen: aus",
   "On": "An",
   "Match structure": "Spielablauf",
   "Scoring": "Wertung",
@@ -284,8 +288,6 @@ const DE = {
   "Replace the template? Tap again": "Vorlage ersetzen? Nochmal tippen",
   "Language / App": "Sprache / App",
   "Reset": "Zurücksetzen",
-  "Stop clock on entry: on": "Uhr bei Erfassung anhalten: an",
-  "Stop clock on entry: off": "Uhr bei Erfassung anhalten: aus",
   "Copy contents from": "Inhalte übernehmen aus",
   "Nothing (new schedule)": "Nichts (neuer Ablauf)",
   "Schedule, officials and game settings are copied. Choose the new teams.": "Ablauf, Schiedsrichter und Spieleinstellungen werden übernommen. Wähle die neuen Teams.",

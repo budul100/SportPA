@@ -21,6 +21,8 @@ function tapSub(g, sp, side, id) {
   if (!u.set) { u.court = flip(u.court); u.set = u.court.length >= lineupSize(g, sp, side); return; }
   if (u.court.includes(id)) u.out = flip(u.out); else u.in = flip(u.in);
 }
+/* optional clock stop, separately for goals and penalties */
+function stopOn(g, mode) { if ((mode === 'goal' && S.ui.stopGoal) || (mode === 'pen' && S.ui.stopPen)) g.clk = false; }
 const acts = {
   view(el) {
     dataMsg = ''; if (el.dataset.v === 'play' && S.ui.view !== 'play') { if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(cur())); S.ui.gt = ''; S.ui.gcHide = false; }
@@ -188,10 +190,11 @@ const acts = {
   },
   nextside() { S.ui.nextLeft = !S.ui.nextLeft; save(); render(); },
   coachfirst() { const sp = spOf(cur()); sp.coachFirst = !sp.coachFirst; save(); render(); },
-  stopclk() { S.ui.stopClk = !S.ui.stopClk; save(); render(); },
+  stopclk(el) { const k = el.dataset.k; S.ui[k] = !S.ui[k]; save(); render(); },
   evtoggle() { S.ui.evp = !S.ui.evp; save(); render(); },
   /* game */
-  mode(el) { S.ui.mode = el.dataset.m; S.ui.gcHide = false; save(); render(); },
+  /* tapping Goal or Penalty (also the selected one) is the moment of the whistle, so it can stop the clock at once */
+  mode(el) { S.ui.mode = el.dataset.m; S.ui.gcHide = false; stopOn(cur(), S.ui.mode); save(); render(); },
   /* closes the keypad only: penalty mode and game clock stay active, a half typed time is discarded */
   gchide() { S.ui.gc = ''; S.ui.gcHide = true; save(); render(); },
   pdur(el) { S.ui.pen = parseInt(el.dataset.d, 10); save(); render(); },
@@ -232,6 +235,7 @@ const acts = {
     const g = cur(), sp = spOf(g), side = el.dataset.side;
     if (g.over) return;
     g.ev.push({id: uid(), ts: Date.now(), p: g.per, s: side, e: '-', t: 'goal'});
+    stopOn(g, 'goal');
     toast(sp.score + ' ' + g[side].name + ' (' + score(g, 'home') + ':' + score(g, 'away') + ')', true);
     showLog();
   },
@@ -296,7 +300,7 @@ const acts = {
       toast(c.name + (dur ? ' ' + fmtDur(dur) : '') + ' ' + sd + ': ' + nm + fouls + (outWhy(g, sp, id) ? ' ' + tr('OUT') : '') + gx + (dur ? ' (' + tr('starts when play resumes') + ')' : ''), true);
     }
     if (mode !== baseMode(sp) && !sp.keep) S.ui.mode = baseMode(sp);
-    if (mode !== 'goal' && S.ui.stopClk) g.clk = false;
+    stopOn(g, mode);
     showLog();
   },
   undo() { const g = cur(); const e = g.ev.pop(); if (e && e.t === 'sub') revertSub(g, e); if (e && e.t === 'goal') g.over = false; if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); if (!g.tm.length) g.clk = false; $('#toast').className = ''; save(); render(); },
