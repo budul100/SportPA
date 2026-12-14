@@ -254,10 +254,10 @@ const acts = {
     }
     if (mode !== baseMode(sp) && !sp.keep) S.ui.mode = baseMode(sp);
     if (mode !== 'goal' && S.ui.stopClk) g.clk = false;
-    /* every entry opens the schedule, ready for the announcement */
-    S.ui.rb = true; S.ui.phase = 'brk';
+    /* every entry shows the event log for the announcement and hides the schedule */
+    S.ui.evp = true; S.ui.rb = false;
     save(); render();
-    const rb = $('#rb'); if (rb) rb.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    const log = $('#evp'); if (log) log.scrollIntoView({block: 'nearest', behavior: 'smooth'});
   },
   undo() { const g = cur(); const e = g.ev.pop(); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); if (!g.tm.length) g.clk = false; $('#toast').className = ''; save(); render(); },
   evdel(el) { if (!arm(el, tr('Sure?'))) return; const g = cur(); const e = g.ev.find(x => x.id === el.dataset.id); if (e && e.tm) g.tm = g.tm.filter(t => t.id !== e.tm); g.ev = g.ev.filter(x => x.id !== el.dataset.id); if (!g.tm.length) g.clk = false; save(); render(); },

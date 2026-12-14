@@ -126,7 +126,7 @@ body.alarm-warn #flash{display:block;animation:fwarn .8s infinite alternate}
 .ev.evlast{font-size:18px;font-weight:700;padding:10px 8px;background:var(--panel2);border-radius:8px;margin-bottom:4px}
 .ico{display:block;margin:auto}
 .row input{min-width:0}
-#rb{scroll-margin:80px 0 12px}
+#evp{scroll-margin:80px 0 12px}
 .warnbox ul{margin:0;padding-left:18px}
 .play .col.target{outline:2px dashed var(--acc);outline-offset:4px;border-radius:8px}
 .brandimg{height:36px;width:36px;border-radius:8px;align-self:center;margin:0 6px 0 2px}

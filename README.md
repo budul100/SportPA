@@ -29,7 +29,7 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 
 ### During the game
 
-- **One-tap tracking**: goals, fouls, penalties and timeouts, with running score, scorers, event log and undo. Each goal, foul or penalty opens the schedule for the next announcement.
+- **One-tap tracking**: goals, fouls, penalties and timeouts, with running score, scorers, event log and undo. Each goal, foul or penalty shows the event log for the announcement and hides the schedule.
 - **Unknown player**: record now, assign the player later.
 - **Penalty timers**: countdowns with warnings, optionally linked to the scoreboard time (see *Penalties and game clock*).
 
