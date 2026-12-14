@@ -323,12 +323,12 @@ function rbPanel(g) {
 }
 /* Game time entry as a card in the right column: display plus a 3x4 numeric keypad */
 function clockRow(sp) {
-  if (sp.gclk === 'off' || S.ui.mode !== 'pen') return '';
+  if (sp.gclk === 'off' || S.ui.mode !== 'pen' || S.ui.gcHide) return '';
   const d = String(S.ui.gc || '').replace(/\D/g, '').slice(-4), bad = d && gcParse(d) === null;
   const shown = d ? parseInt(d.slice(0, -2) || '0', 10) + ':' + d.slice(-2).padStart(2, '0') : '–:––';
   const key = (k, t, ti) => '<button class="kp" data-act="kp" data-k="' + k + '"' + (ti ? ' title="' + ti + '" aria-label="' + ti + '"' : '') + '>' + t + '</button>';
   const kp = '123456789'.split('').map(k => key(k, k)).join('') + key('x', '⌫', tr('Delete digit')) + key('0', '0') + key('c', 'C', tr('Clear'));
-  return '<div class="card"><div class="row" style="justify-content:space-between"><span class="mute small">' + tr('Game time (scoreboard)') + '</span><b class="gcv' + (d ? '' : ' mute') + '" style="font-size:36px' + (bad ? ';color:var(--bad)' : '') + '">' + shown + '</b></div>' +
+  return '<div class="card"><div class="row" style="justify-content:space-between"><span class="mute small grow">' + tr('Game time (scoreboard)') + '</span><b class="gcv' + (d ? '' : ' mute') + '" style="font-size:36px' + (bad ? ';color:var(--bad)' : '') + '">' + shown + '</b><button data-act="gchide" title="' + tr('Hide keypad') + '" aria-label="' + tr('Hide keypad') + '">' + ico('x') + '</button></div>' +
     (bad ? '<div class="small" style="color:var(--bad)">' + tr('Seconds must be below 60') + '</div>' : '') +
     '<div class="kpad">' + kp + '</div>' +
     '<div class="row" style="margin-top:8px"><span class="mute small">' + tr('Period') + '</span><input type="number" inputmode="numeric" min="0" style="width:72px" value="' + (sp.perMin || '') + '" placeholder="0" data-inp="gsp"><span class="mute small">' + tr('min') + '</span></div></div>';

@@ -8,6 +8,7 @@ function langOf() { const l = S && S.ui.lang; return l === 'en' || l === 'de' ? 
 function tr(s, v) { let r = (LANG === 'de' && DE[s]) || s; if (v) r = r.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m); return r; }
 const DE = {
   "Sure?": "Sicher?",
+  "Hide keypad": "Ziffernblock ausblenden",
   "Undo": "Rückgängig",
   "Another team block \"{name}\" was ignored": "Weiterer Teamblock \"{name}\" wurde ignoriert",
   "Duplicate numbers: {list}": "Doppelte Nummern: {list}",

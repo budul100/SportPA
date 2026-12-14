@@ -81,6 +81,7 @@ Game clock direction and period length can also be changed per game in the Penal
 
 - Switch it on in the Penalty row: `↓ counts down`, `↑ per period` or `↑ whole game`.
 - Type the time on the keypad before tapping the player (`523` = 5:23, `45` = 0:45, `C` clears). The timer then shows e.g. `5:23 → 3:23`.
+- `×` closes the keypad if you do not want to enter a time. Tap *Penalty* to show it again.
 - To add or correct it later, use *⏱ Game time* or tap the time line on the timer card.
 - A penalty that outlasts the period pauses at the period end. Restart it with *Start* in the next period. This needs the period length if the clock counts up.
 

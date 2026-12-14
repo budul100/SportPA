@@ -9,7 +9,7 @@ const findE = (g, side, id) => g.roster[side].find(e => e.id === id);
 const planItem = (g, ph, id) => g.plan[ph].find(i => i.id === id);
 const acts = {
   view(el) {
-    dataMsg = ''; if (el.dataset.v === 'play' && S.ui.view !== 'play') { if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(cur())); S.ui.gt = ''; }
+    dataMsg = ''; if (el.dataset.v === 'play' && S.ui.view !== 'play') { if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(cur())); S.ui.gt = ''; S.ui.gcHide = false; }
     const wasCi = S.ui.view === 'checkin', is = wasCi && cur() ? ciIssues(cur()) : [];
     rowOrd = {}; assignId = null;
     S.ui.view = el.dataset.v; save(); render();
@@ -179,7 +179,9 @@ const acts = {
   stopclk() { S.ui.stopClk = !S.ui.stopClk; save(); render(); },
   evtoggle() { S.ui.evp = !S.ui.evp; save(); render(); },
   /* game */
-  mode(el) { S.ui.mode = el.dataset.m; save(); render(); },
+  mode(el) { S.ui.mode = el.dataset.m; S.ui.gcHide = false; save(); render(); },
+  /* closes the keypad only: penalty mode and game clock stay active, a half typed time is discarded */
+  gchide() { S.ui.gc = ''; S.ui.gcHide = true; save(); render(); },
   pdur(el) { S.ui.pen = parseInt(el.dataset.d, 10); save(); render(); },
   pcard(el) { S.ui.card = el.dataset.id; save(); render(); },
   gtype(el) { S.ui.gt = el.dataset.t; save(); render(); },
@@ -208,6 +210,7 @@ const acts = {
     const secs = gcParse(S.ui.gc);
     if (secs === '' || secs === null) {
       if (modesOf(sp).includes('pen')) S.ui.mode = 'pen';
+      S.ui.gcHide = false;
       save(); render(); toast(secs === null ? tr('Invalid game time, type it again') : tr('Type the game time on the keypad, then tap again')); return;
     }
     penGT(sp, e, t, secs); S.ui.gc = ''; save(); render(); toast(tr('Game time') + ' ' + gtSum(sp, e));
