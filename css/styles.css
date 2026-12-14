@@ -96,6 +96,7 @@ textarea[data-auto]{overflow:hidden;resize:none}
 @keyframes pulse{from{background:#4a3a10}to{background:#8a6410}}
 @keyframes blink{from{background:#5a1d20}to{background:#c0282e}}
 .clk{width:100%;font-weight:700;font-size:17px}
+.gostart{width:100%;font-weight:700;font-size:17px;margin-bottom:6px}
 .clk.run{background:#12301f;border-color:var(--ok)}
 .clk.stop{background:#4a2326;border-color:var(--bad)}
 .ev{font-size:14px;padding:5px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:6px;align-items:center}

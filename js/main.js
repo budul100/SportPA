@@ -24,9 +24,8 @@ setInterval(() => {
     });
     if (had && !g.tm.some(t => t.st === 'run')) {
       g.clk = false; changed = true;
-      const b = document.querySelector('.clk'); if (b) { b.className = 'clk stop'; b.textContent = tr('Play stopped (tap when play resumes)'); }
     }
-    if (changed) save();
+    if (changed) { save(); const bar = document.querySelector('#clkbar'); if (bar) bar.innerHTML = clkHtml(g); }
   }
   updateAlarm();
 }, 250);

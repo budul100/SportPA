@@ -298,8 +298,14 @@ function tmLabel(t) {
     (t.st === 'done' ? '<div class="small" style="color:#ffd0d2;font-weight:700">' + tr('Announce return!') + '</div>' : t.st === 'wait' ? '<div class="small" style="color:var(--acc);font-weight:700">' + (t.paused ? tr('Paused at end of period, restart manually') : tr('Waiting for restart')) + '</div>' : '');
 }
 function tmBtns(t) {
-  return t.st === 'wait' ? '<button class="pri" data-act="tm-start" data-id="' + t.id + '">' + tr('Start') + '</button><button data-act="tmx" data-id="' + t.id + '">×</button>'
-    : '<button data-act="tmx" data-id="' + t.id + '">' + (t.st === 'done' ? tr('OK') : '×') + '</button>';
+  return '<button data-act="tmx" data-id="' + t.id + '">' + (t.st === 'done' ? tr('OK') : '×') + '</button>';
+}
+/* one common button starts or stops all countdowns; a second Start appears if penalties wait while others run */
+function clkHtml(g) {
+  if (g.tm.every(t => t.st === 'done')) return '';
+  if (!(g.clk && g.tm.some(t => t.st === 'run'))) return '<button class="clk stop" data-act="clk">▶ ' + tr('Start (play stopped)') + '</button>';
+  return (g.tm.some(t => t.st === 'wait') ? '<button class="pri gostart" data-act="tm-start">▶ ' + tr('Start waiting penalties') + '</button>' : '') +
+    '<button class="clk run" data-act="clk">' + tr('Play running (tap to stop)') + '</button>';
 }
 function timersHtml(g) {
   return g.tm.map(t => '<div class="tm ' + tmClass(t) + '" data-tid="' + t.id + '"><div>' + tmLabel(t) + '</div><div class="tt">' + fmtT(t.rem) + '</div><div class="row tmb" style="flex-wrap:nowrap">' + tmBtns(t) + '</div></div>').join('') || '<div class="mute small">' + tr('No active penalties') + '</div>';
@@ -453,7 +459,7 @@ function viewPlay() {
     (sel ? '<b style="color:var(--acc)">' + tr('Now tap the player of {name}', {name: esc(g[sel.s].name)}) + '</b>' : '') + '</div>' : '';
   /* side columns exist only while they have content, otherwise the rosters get the width */
   const keypad = clockRow(sp), side = (S.ui.rb ? rbPanel(g) : '') + (S.ui.evp ? '<div class="card" id="evp"><h3>' + tr('Events') + '</h3>' + ev + '</div>' : '');
-  const timers = g.tm.length ? '<div class="card"><button class="clk ' + (g.clk ? 'run' : 'stop') + '" data-act="clk">' + (g.clk ? tr('Play running (tap to stop)') : tr('Play stopped (tap to resume)')) + '</button><div id="timers" style="margin-top:8px">' + timersHtml(g) + '</div></div>'
+  const timers = g.tm.length ? '<div class="card"><div id="clkbar">' + clkHtml(g) + '</div><div id="timers" style="margin-top:8px">' + timersHtml(g) + '</div></div>'
     : '';
   const pad = keypad || timers ? '<aside class="kpside">' + keypad + timers + '</aside>' : '';
   return '<div class="card top"><div class="row"><button data-act="per" data-d="-1">−</button><b style="font-size:20px">' + esc(perTxt(sp, g.per)) + '</b><button data-act="per" data-d="1">+</button>' +

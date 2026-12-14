@@ -201,12 +201,8 @@ const acts = {
   pcard(el) { S.ui.card = el.dataset.id; save(); render(); },
   gtype(el) { S.ui.gt = el.dataset.t; save(); render(); },
   per(el) { const g = cur(); g.over = false; g.per = Math.max(1, Math.min(99, g.per + parseInt(el.dataset.d, 10))); save(); render(); },
-  clk() { const g = cur(); g.clk = !g.clk; if (g.clk) startWaiting(g); lastTick = performance.now(); save(); render(); },
-  'tm-start'(el) {
-    const g = cur(), t = g.tm.find(x => x.id === el.dataset.id); if (!t) return;
-    if (!g.clk) { g.clk = true; startWaiting(g); } else startWaiting(g, t.id);
-    lastTick = performance.now(); save(); render();
-  },
+  clk() { const g = cur(); g.clk = !(g.clk && g.tm.some(t => t.st === 'run')); if (g.clk) startWaiting(g); lastTick = performance.now(); save(); render(); },
+  'tm-start'() { const g = cur(); g.clk = true; startWaiting(g); lastTick = performance.now(); save(); render(); },
   to(el) {
     const g = cur(), sp = spOf(g), side = el.dataset.side;
     g.ev.push({id: uid(), ts: Date.now(), p: g.per, s: side, e: '', t: 'to'});

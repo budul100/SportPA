@@ -9,6 +9,8 @@ function tr(s, v) { let r = (LANG === 'de' && DE[s]) || s; if (v) r = r.replace(
 /* user-defined terms (period name, scoring name) inside a sentence: German nouns keep their capital letter */
 const inText = s => LANG === 'de' ? s : s.toLowerCase();
 const DE = {
+  "Start (play stopped)": "Start (Spiel gestoppt)",
+  "Start waiting penalties": "Wartende Strafen starten",
   "Stop clock on goal: on": "Uhr bei Tor stoppen: an",
   "Stop clock on goal: off": "Uhr bei Tor stoppen: aus",
   "Stop clock on penalty: on": "Uhr bei Strafe stoppen: an",
@@ -189,7 +191,6 @@ const DE = {
   "Announce return!": "Rückkehr ansagen!",
   "Paused at end of period, restart manually": "Am Periodenende pausiert, manuell neu starten",
   "Waiting for restart": "Wartet auf Neustart",
-  "Start": "Start",
   "OK": "OK",
   "No active penalties": "Keine aktiven Strafen",
   "OUT": "AUS",
@@ -218,7 +219,6 @@ const DE = {
   "vs": "vs",
   "Events": "Ereignisse",
   "Play running (tap to stop)": "Spiel läuft (tippen zum Stoppen)",
-  "Play stopped (tap to resume)": "Spiel gestoppt (tippen zum Fortsetzen)",
   "Language": "Sprache",
   "Auto (browser)": "Automatisch (Browser)",
   "Backup": "Backup",
@@ -266,7 +266,6 @@ const DE = {
   "Import successful.": "Import erfolgreich.",
   "Import failed: not a valid backup.": "Import fehlgeschlagen: kein gültiges Backup.",
   "Period over: {name} paused at {time}, restart manually": "Periode vorbei: {name} bei {time} pausiert, manuell neu starten",
-  "Play stopped (tap when play resumes)": "Spiel gestoppt (tippen, wenn es weitergeht)",
   "defaults.json could not be loaded, using minimal built-in defaults": "defaults.json konnte nicht geladen werden, minimale eingebaute Standardwerte aktiv",
   "Game clock: off": "Spieluhr: aus",
   "Clock ↓ counts down": "Uhr ↓ zählt runter",
