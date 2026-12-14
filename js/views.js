@@ -91,12 +91,20 @@ const orderOpts = sel => INTRO_ORDERS.map(o => '<option value="' + o.join() + '"
 function sportCard(s) {
   const id = esc(s.id), inp = k => 'data-inp="sp" data-id="' + id + '" data-k="' + k + '"';
   const tog = (act, on, txt, v) => '<button class="' + (on ? 'on' : '') + '" data-act="' + act + '" data-id="' + id + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + txt + '</button>';
-  const base = baseMode(s), lc = s.label.toLowerCase();
+  const base = baseMode(s), lc = inText(s.label);
   const sec = (h, body) => '<div class="card"><h3>' + h + '</h3>' + body + '</div>';
-  const cards = s.cards.map(c => '<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input style="width:120px" placeholder="' + tr('Name') + '" value="' + esc(c.name) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="name">' +
-    '<button data-act="card-col" data-id="' + id + '" data-cid="' + esc(c.id) + '" style="background:' + cardCol(c) + ';min-width:44px" title="' + tr('Colour') + '" aria-label="' + tr('Colour') + '"></button>' +
-    '<input class="grow" style="width:auto" placeholder="' + tr('Seconds, e.g. 300, 600') + '" value="' + esc(c.durs.join(', ')) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="durs">' +
-    '<input type="number" min="0" style="width:72px" title="' + tr('Out at') + '" value="' + c.outAt + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="outAt">' +
+  /* building blocks: labelled field (optional hint below), field grid, on/off line with its dependent fields */
+  const hint = t => t ? '<div class="mute small hint">' + t + '</div>' : '';
+  const fld = (label, control, h) => '<div><label>' + label + '</label>' + control + hint(h) + '</div>';
+  const grid = (...f) => '<div class="fields">' + f.join('') + '</div>';
+  const txt = (k, v) => '<input value="' + esc(v) + '" ' + inp(k) + '>';
+  const num = (k, v, min) => '<input type="number" min="' + min + '" value="' + v + '" ' + inp(k) + '>';
+  const opt = (label, act, on, h, body) => '<div class="opt"><div class="row opth"><div class="grow"><b>' + label + '</b>' + hint(h) + '</div>' +
+    tog(act, on, on ? tr('On') : tr('Off')) + '</div>' + (on && body ? body : '') + '</div>';
+  const cards = s.cards.map(c => '<div class="cgrid"><input placeholder="' + tr('Name') + '" value="' + esc(c.name) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="name">' +
+    '<button data-act="card-col" data-id="' + id + '" data-cid="' + esc(c.id) + '" style="background:' + cardCol(c) + '" title="' + tr('Colour') + '" aria-label="' + tr('Colour') + '"></button>' +
+    '<input placeholder="' + tr('e.g. 300, 600') + '" value="' + esc(c.durs.join(', ')) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="durs">' +
+    '<input type="number" min="0" title="' + tr('Out at') + '" value="' + c.outAt + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="outAt">' +
     '<button class="' + (c.foul ? 'on' : '') + '" data-act="card-foul" data-id="' + id + '" data-cid="' + esc(c.id) + '" title="' + tr('Counts as foul') + '" aria-label="' + tr('Counts as foul') + '">' + tr('Foul') + '</button>' +
     '<button class="danger" data-act="card-del" data-id="' + id + '" data-cid="' + esc(c.id) + '" title="' + tr('Delete card') + '" aria-label="' + tr('Delete card') + '">' + ico('x') + '</button></div>').join('');
   const tags = s.tags.map((t, i) => '<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input style="width:72px" value="' + esc(t.code) + '" data-orig="' + esc(t.code) + '" data-inp="tag" data-id="' + id + '" data-i="' + i + '" data-k="code" placeholder="' + tr('Code') + '">' +
@@ -104,34 +112,34 @@ function sportCard(s) {
     '<button data-act="tag-col" data-id="' + id + '" data-i="' + i + '" style="background:' + COLORS[t.c % COLORS.length] + ';min-width:44px" title="' + tr('Colour') + '" aria-label="' + tr('Colour') + '"></button>' +
     '<button class="' + (t.top ? 'on' : '') + '" data-act="tag-top" data-id="' + id + '" data-i="' + i + '">' + tr('Priority') + '</button>' +
     '<button class="danger" data-act="tag-del" data-id="' + id + '" data-i="' + i + '" title="' + tr('Delete tag') + '" aria-label="' + tr('Delete tag') + '">' + ico('x') + '</button></div>').join('');
+  const flow = grid(
+      fld(tr('Period name'), txt('label', s.label), tr('Half, Quarter, Set, Inning ...')),
+      fld(tr('Number of periods'), num('periods', s.periods, 1)),
+      fld(tr('Minutes per period'), num('perMin', s.perMin, 0), tr('0 = unknown')),
+      fld(tr('Overtime label'), txt('otLabel', s.otLabel), tr('OT gives OT1, OT2 ...'))) +
+    '<div class="opt"><div class="row opth"><div class="grow"><b>' + tr('Scoreboard time') + '</b>' + hint(tr('Recorded with a penalty to show when it ends. Direction can be changed per game.')) + '</div>' +
+    tog('sp-gclk', s.gclk !== 'off', tr(GCLK_TXT[s.gclk])) + '</div></div>';
+  const scoring = opt(tr('Record scoring'), 'sp-scoring', s.scoring, '',
+    grid(fld(tr('Name'), txt('score', s.score), tr('Goal, Point, Run ...')),
+      fld(tr('Special types'), txt('goalTypes', s.goalTypes.join(', ')), tr('Comma separated, empty = regular only')),
+      fld(tr('Point values'), txt('ptVals', s.ptVals.join(', ')), tr('e.g. 1, 2, 3; empty = 1')))) +
+    (s.scoring ? opt(tr('Score in sets'), 'sp-set', s.setScore, tr('Every period is a set with its own score'),
+      grid(fld(tr('Points to win a set'), num('setPts', s.setPts, 1)), fld(tr('Points to win the last set'), num('lastPts', s.lastPts, 1)))) : '');
+  const penalties = (s.cards.length ? '<div class="cgrid mute small"><span>' + tr('Name') + '</span><span></span><span>' + tr('Suspension (s)') + '</span><span>' + tr('Out at') + '</span><span></span><span></span></div>' : '') + cards +
+    '<button data-act="card-add" data-id="' + id + '">' + tr('+ Card') + '</button>' +
+    (s.cards.length ? hint(tr('Several suspensions comma separated, empty = none. Out at: 0 = never, 1 = red card, 2 = second card ...')) : '') +
+    (s.cards.some(c => c.foul) ? grid(fld(tr('Foul limit'), num('foulLimit', s.foulLimit, 1), tr('Cards marked as Foul count together'))) : '');
+  const team = opt(tr('Timeouts'), 'sp-to', s.timeouts, '',
+      grid(fld(tr('Allowed per team'), num('toLimit', s.toLimit, 0), tr('0 = no limit')),
+        fld(tr('Counting'), tog('sp-toper', s.toPer, s.toPer ? tr('Counted per {p}', {p: esc(lc)}) : tr('Counted per game'))))) +
+    opt(tr('Substitutions'), 'sp-subs', s.subs, tr('Track who is on court and who is waiting'),
+      grid(fld(tr('Players on court'), num('onCourt', s.onCourt, 1))));
+  const handling = (s.scoring && s.cards.length ? fld(tr('Primary record type'), '<div class="row">' +
+      tog('sp-prim', base === 'goal', esc(s.score), 'score') + tog('sp-prim', base === 'pen', penLabel(s), 'pen') + '</div>', tr('The Game tab starts in it')) : '') +
+    opt(tr('Keep the selected mode'), 'sp-keep', s.keep, tr('Otherwise it returns to the primary record type after each entry')) +
+    opt(tr('Reset the Breaks checklist'), 'sp-brk', s.brkReset !== false, tr('For every {p}, otherwise the checks stay until you reset them', {p: esc(lc)}));
   return '<div class="card"><div class="row"><input class="grow" style="width:auto;font-size:18px;font-weight:700" value="' + esc(s.name) + '" ' + inp('name') + '><button class="danger" data-act="sp-del" data-id="' + id + '" title="' + tr('Delete sport') + '" aria-label="' + tr('Delete sport') + '">' + ico('x') + '</button></div></div>' +
-    sec(tr('Periods'),
-      '<label style="margin-top:0">' + tr('Number of periods') + '</label><input type="number" min="1" value="' + s.periods + '" ' + inp('periods') + '>' +
-      '<label>' + tr('Period name (Half, Quarter, Set, Inning ...)') + '</label><input value="' + esc(s.label) + '" ' + inp('label') + '>' +
-      '<label>' + tr('Overtime label (OT gives OT1, OT2 ...; always available after the last {p})', {p: esc(lc)}) + '</label><input value="' + esc(s.otLabel) + '" ' + inp('otLabel') + '>' +
-      '<label>' + tr('Reset the Breaks checklist for every {p} (otherwise checks stay until you reset them)', {p: esc(lc)}) + '</label>' + tog('sp-brk', s.brkReset !== false, tr(s.brkReset !== false ? 'Reset per {p}: on' : 'Reset per {p}: off', {p: esc(lc)}))) +
-    sec(tr('Recording'),
-      '<label style="margin-top:0">' + tr('Scoring (Goal, Point, Run ...)') + '</label><div class="row">' + tog('sp-scoring', s.scoring, s.scoring ? tr('Tracked') : tr('Off')) + '<input class="grow" style="width:auto" value="' + esc(s.score) + '" ' + inp('score') + '></div>' +
-      '<label>' + tr('Special {score} types, comma separated (e.g. Penalty corner, Home run; empty = regular only)', {score: esc(s.score.toLowerCase())}) + '</label><input value="' + esc(s.goalTypes.join(', ')) + '" ' + inp('goalTypes') + '>' +
-      '<label>' + tr('Point values, comma separated (e.g. 1, 2, 3; empty = 1)') + '</label><input value="' + esc(s.ptVals.join(', ')) + '" ' + inp('ptVals') + '>' +
-      '<label>' + tr('Score per {p} (sets): points to win a set and the last set', {p: esc(lc)}) + '</label><div class="row">' + tog('sp-set', s.setScore, s.setScore ? tr('Tracked') : tr('Off')) +
-      '<input type="number" min="1" style="width:90px" value="' + s.setPts + '" ' + inp('setPts') + '><input type="number" min="1" style="width:90px" value="' + s.lastPts + '" ' + inp('lastPts') + '></div>' +
-      '<label>' + tr('Substitutions, players on court') + '</label><div class="row">' + tog('sp-subs', s.subs, s.subs ? tr('Tracked') : tr('Off')) +
-      '<input type="number" min="1" style="width:90px" value="' + s.onCourt + '" ' + inp('onCourt') + '></div>' +
-      '<label>' + tr('Timeouts per team (shown in the score bar of the Game tab)') + '</label><div class="row">' + tog('sp-to', s.timeouts, s.timeouts ? tr('Tracked') : tr('Off')) +
-      '<input type="number" min="0" style="width:90px" value="' + s.toLimit + '" ' + inp('toLimit') + '><span class="mute small">' + tr('allowed (0 = no limit)') + '</span>' +
-      tog('sp-toper', s.toPer, s.toPer ? tr('Counted per {p}', {p: esc(lc)}) : tr('Counted per game')) + '</div>' +
-      '<label>' + tr('Primary record type (the Game tab starts in it and returns to it after each entry)') + '</label><div class="row">' +
-      '<button class="' + (base === 'goal' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="score"' + (s.scoring ? '' : ' disabled') + '>' + esc(s.score) + '</button>' +
-      '<button class="' + (base === 'pen' ? 'on' : '') + '" data-act="sp-prim" data-id="' + id + '" data-v="pen"' + (s.cards.length ? '' : ' disabled') + '>' + penLabel(s) + '</button></div>' +
-      '<label>' + tr('Stay in the selected mode after each entry (otherwise it switches back to the primary record type)') + '</label>' + tog('sp-keep', s.keep, s.keep ? tr('Keep mode: on') : tr('Keep mode: off'))) +
-    sec(tr('Penalty cards'),
-      '<div class="mute small" style="margin-bottom:8px">' + tr('Name, colour, suspension in seconds (comma separated for several options, empty = no suspension), out at (0 = never, 1 = red card, 2 = second card ...)') + '</div>' + cards +
-      '<button data-act="card-add" data-id="' + id + '">' + tr('+ Card') + '</button>' +
-      '<label>' + tr('Cards marked as Foul count together. The player is out at this number of fouls:') + '</label><input type="number" min="1" style="width:90px" value="' + s.foulLimit + '" ' + inp('foulLimit') + '>') +
-    sec(tr('Game clock'),
-      '<div class="mute small" style="margin-bottom:8px">' + tr('Optional: record the scoreboard time with a penalty and show when it ends. Direction can be changed per game.') + '</div><div class="row">' + tog('sp-gclk', s.gclk !== 'off', tr(GCLK_TXT[s.gclk])) +
-      '<input type="number" min="0" style="width:80px" value="' + s.perMin + '" ' + inp('perMin') + '><span class="mute small">' + tr('min per {p} (0 = unknown)', {p: esc(lc)}) + '</span></div>') +
+    sec(tr('Match structure'), flow) + sec(tr('Scoring'), scoring) + sec(tr('Penalties'), penalties) + sec(tr('Team'), team) + sec(tr('Operation'), handling) +
     sec(tr('Intro'),
       '<div class="mute small" style="margin-bottom:8px">' + tr('Order after Pre-game and position of the coaches within a team. Both can be changed per game in the Intro tab.') + '</div><div class="row">' +
       '<select style="width:auto" data-inp="sporder" data-id="' + id + '">' + orderOpts(s.introOrder) + '</select>' + tog('sp-coach', s.coachFirst, s.coachFirst ? tr('Coaches: before players') : tr('Coaches: after players')) + '</div>') +
@@ -142,7 +150,7 @@ function sportCard(s) {
 function viewSettings() {
   const cur = sportById(S.ui.setSport);
   const list = S.sports.map(x => '<button class="team ' + (x.id === cur.id ? 'on' : '') + '" data-act="setsel" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('');
-  return '<h2>' + tr('Settings') + '</h2><div class="grid2" style="grid-template-columns:260px 1fr"><div>' + list + '<button class="team" data-act="sp-add">' + tr('+ Sport') + '</button></div><div>' +
+  return '<h2>' + tr('Settings') + '</h2><div class="grid2 setgrid"><div>' + list + '<button class="team" data-act="sp-add">' + tr('+ Sport') + '</button></div><div>' +
     '<div class="mute small" style="margin-bottom:10px">' + tr('Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.') + '</div>' + sportCard(cur) + '</div></div>';
 }
 
@@ -206,7 +214,7 @@ function viewPlan() {
     '<button class="danger" data-act="p-del" data-ph="' + k + '" data-id="' + it.id + '">×</button></div>' +
     '<textarea placeholder="' + tr('Details: sponsor text, standings, notes ...') + '" data-auto="1" data-inp="pi" data-ph="' + k + '" data-id="' + it.id + '" data-k="d">' + esc(it.d) + '</textarea></div>').join('') +
     '<button data-act="p-add" data-ph="' + k + '" style="margin-top:8px">' + tr('+ Add item') + '</button></div>';
-  return '<h2>' + tr('Schedule') + '</h2><div class="mute small" style="margin-bottom:10px">' + tr('Your script for this game. Items and their details show up as a checklist: Pre-game in the Intro tab, Breaks and Post-game in the Game tab.') + ' ' + (spOf(g).brkReset !== false ? tr('Breaks are checked off separately for every {p}.', {p: esc(spOf(g).label.toLowerCase())}) : tr('Breaks checks carry over between periods; reset them in the Game tab.')) + '</div>' +
+  return '<h2>' + tr('Schedule') + '</h2><div class="mute small" style="margin-bottom:10px">' + tr('Your script for this game. Items and their details show up as a checklist: Pre-game in the Intro tab, Breaks and Post-game in the Game tab.') + ' ' + (spOf(g).brkReset !== false ? tr('Breaks are checked off separately for every {p}.', {p: esc(inText(spOf(g).label))}) : tr('Breaks checks carry over between periods; reset them in the Game tab.')) + '</div>' +
     '<div class="grid2" style="grid-template-columns:260px 1fr"><div>' + PH.map(([k, n]) => '<button class="team ' + (ph === k ? 'on' : '') + '" data-act="plside" data-p="' + k + '">' + tr(n) + ' <span class="mute small">(' + g.plan[k].length + ')</span></button>').join('') +
     '</div><div>' + sec(PH.find(x => x[0] === ph)) +
     '<div class="card"><button data-act="p-tpl">' + tr('Save as template for {sport}', {sport: esc(spOf(g).name)}) + '</button><div class="mute small" style="margin-top:6px">' + tr('New {sport} games start with this schedule (all three parts).', {sport: esc(spOf(g).name)}) + '</div></div></div></div>';
@@ -355,7 +363,7 @@ function rbPanel(g) {
   const done = items.filter(i => g.chk[rKey(g, ph, i.id)]).length;
   return '<div class="card"><div class="tabs">' + PH.filter(p => p[0] !== 'pre').map(p => '<button class="' + (ph === p[0] ? 'on' : '') + '" data-act="phase" data-p="' + p[0] + '">' + tr(p[1]) + '</button>').join('') +
     '<button data-act="rreset" style="flex:none;width:44px" title="' + tr('Reset checks') + '" aria-label="' + tr('Reset checks') + '">' + ico('reset') + '</button></div>' +
-    '<div class="mute small" style="margin-bottom:8px">' + tr('{done} of {n} announced', {done: done, n: items.length}) + (ph === 'brk' ? ' · ' + tr('after {p}', {p: esc(g.per <= sp.periods ? sp.label.toLowerCase() + ' ' + g.per : sp.otLabel + (g.per - sp.periods))}) : '') + '</div>' +
+    '<div class="mute small" style="margin-bottom:8px">' + tr('{done} of {n} announced', {done: done, n: items.length}) + (ph === 'brk' ? ' · ' + tr('after {p}', {p: esc(g.per <= sp.periods ? inText(sp.label) + ' ' + g.per : sp.otLabel + (g.per - sp.periods))}) : '') + '</div>' +
     items.map(i => { const d = g.chk[rKey(g, ph, i.id)]; return '<div class="ritem ' + (d ? 'done' : '') + '" data-act="rchk" data-id="' + i.id + '"><span class="badge">' + (d ? '✓' : '') + '</span><div><div class="rt">' + esc(i.t || tr('(untitled)')) + '</div>' + (i.d ? '<div class="rd">' + esc(i.d) + '</div>' : '') + '</div></div>'; }).join('') +
     '<div class="row" style="margin-top:8px"><input id="qa" class="grow" style="width:auto" placeholder="' + tr('Add item ...') + '"><button data-act="p-qadd" title="' + tr('Add item') + '" aria-label="' + tr('Add item') + '">' + ico('plus') + '</button></div></div>';
 }

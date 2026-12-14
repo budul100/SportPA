@@ -141,6 +141,20 @@ body.alarm-warn #flash{display:block;animation:fwarn .8s infinite alternate}
 .row input{min-width:0}
 #evp{scroll-margin:80px 0 12px}
 .warnbox ul{margin:0;padding-left:18px}
+/* sport settings: field grid, on/off lines, card table */
+/* minmax(0,1fr) lets the right column shrink below the width of its content */
+.setgrid{grid-template-columns:260px minmax(0,1fr)}
+@media(max-width:700px){.setgrid{grid-template-columns:minmax(0,1fr)}}
+.setgrid .row>input.grow{min-width:0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 12px;align-items:start}
+.hint{margin-top:3px}
+.opt{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.card h3+.opt{margin-top:0;padding-top:0;border-top:0}
+.opt .opth{flex-wrap:nowrap}
+.opt .opth>button{min-width:110px}
+.cgrid{display:grid;grid-template-columns:minmax(110px,1.3fr) 44px minmax(80px,1.6fr) 64px 60px 44px;gap:8px;align-items:center;margin-bottom:6px}
+.cgrid input,.cgrid button{min-width:0;padding-left:8px;padding-right:8px}
+@media(max-width:500px){.cgrid{grid-template-columns:minmax(50px,1fr) 36px minmax(60px,1.4fr) 46px 48px 36px;gap:4px}}
 /* substitutions: on court, on the bench, waiting to come in */
 .pc.court{box-shadow:inset 0 0 0 2px var(--ok)}
 .pc.bench{opacity:.6}
