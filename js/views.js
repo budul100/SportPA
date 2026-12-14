@@ -448,10 +448,10 @@ function viewPlay() {
   const openRow = open.length ? '<div class="row"' + subStyle + '><span class="mute small">' + tr('Assign unknown') + '</span>' +
     open.map(e => '<button class="' + (e === sel ? 'on' : '') + '" data-act="assign" data-id="' + e.id + '">' + (e.s === 'home' ? 'H' : 'A') + ' · ' + kind(e) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + hms(e.ts) + '</button>').join('') +
     (sel ? '<b style="color:var(--acc)">' + tr('Now tap the player of {name}', {name: esc(g[sel.s].name)}) + '</b>' : '') + '</div>' : '';
-  /* left column: keypad and penalty timers. It is reserved for sports with suspensions, so the rosters do not jump when a timer comes or goes */
-  const keypad = clockRow(sp), timed = g.tm.length || sp.cards.some(c => c.durs.length);
+  /* side columns exist only while they have content, otherwise the rosters get the width */
+  const keypad = clockRow(sp), side = (S.ui.rb ? rbPanel(g) : '') + (S.ui.evp ? '<div class="card" id="evp"><h3>' + tr('Events') + '</h3>' + ev + '</div>' : '');
   const timers = g.tm.length ? '<div class="card"><button class="clk ' + (g.clk ? 'run' : 'stop') + '" data-act="clk">' + (g.clk ? tr('Play running (tap to stop)') : tr('Play stopped (tap to resume)')) + '</button><div id="timers" style="margin-top:8px">' + timersHtml(g) + '</div></div>'
-    : timed ? '<div class="card mute small">' + tr('No active penalties') + '</div>' : '';
+    : '';
   const pad = keypad || timers ? '<aside class="kpside">' + keypad + timers + '</aside>' : '';
   return '<div class="card top"><div class="row"><button data-act="per" data-d="-1">−</button><b style="font-size:20px">' + esc(perTxt(sp, g.per)) + '</b><button data-act="per" data-d="1">+</button>' +
     '<span style="width:1px;height:32px;background:var(--line);margin:0 4px"></span>' +
@@ -459,9 +459,8 @@ function viewPlay() {
     scoreBar +
     '<div class="row"><button class="' + (S.ui.rb ? 'on' : '') + '" data-act="rbtoggle">' + tr('Schedule') + '</button><button class="' + (S.ui.evp ? 'on' : '') + '" data-act="evtoggle">' + tr('Events') + '</button></div>' +
     sub + openRow + '</div>' +
-    '<div class="play ' + (S.ui.rb ? '' : 'norb') + (pad ? ' haskp' : '') + '">' + pad + col('home') + col('away') + '<aside class="side">' +
-    (S.ui.rb ? rbPanel(g) : '') +
-    (S.ui.evp ? '<div class="card" id="evp"><h3>' + tr('Events') + '</h3>' + ev + '</div>' : '') + '</aside></div>';
+    '<div class="play ' + (S.ui.rb ? '' : 'norb') + (pad ? ' haskp' : '') + (side ? '' : ' noside') + '">' + pad + col('home') + col('away') +
+    (side ? '<aside class="side">' + side + '</aside>' : '') + '</div>';
 }
 
 function viewData() {
