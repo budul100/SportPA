@@ -305,7 +305,7 @@ function clkHtml(g) {
   if (g.tm.every(t => t.st === 'done')) return '';
   if (!(g.clk && g.tm.some(t => t.st === 'run'))) return '<button class="clk stop" data-act="clk">▶ ' + tr('Start (play stopped)') + '</button>';
   return (g.tm.some(t => t.st === 'wait') ? '<button class="pri gostart" data-act="tm-start">▶ ' + tr('Start waiting penalties') + '</button>' : '') +
-    '<button class="clk run" data-act="clk">' + tr('Play running (tap to stop)') + '</button>';
+    '<button class="clk run" data-act="clk">❚❚ ' + tr('Pause (play running)') + '</button>';
 }
 function timersHtml(g) {
   return g.tm.map(t => '<div class="tm ' + tmClass(t) + '" data-tid="' + t.id + '"><div>' + tmLabel(t) + '</div><div class="tt">' + fmtT(t.rem) + '</div><div class="row tmb" style="flex-wrap:nowrap">' + tmBtns(t) + '</div></div>').join('') || '<div class="mute small">' + tr('No active penalties') + '</div>';

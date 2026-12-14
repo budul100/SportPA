@@ -218,7 +218,7 @@ const DE = {
   "Fouls": "Fouls",
   "vs": "vs",
   "Events": "Ereignisse",
-  "Play running (tap to stop)": "Spiel läuft (tippen zum Stoppen)",
+  "Pause (play running)": "Pause (Spiel läuft)",
   "Language": "Sprache",
   "Auto (browser)": "Automatisch (Browser)",
   "Backup": "Backup",
