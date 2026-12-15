@@ -458,8 +458,8 @@ function viewPlay() {
     '<button class="pc ' + side + ' unk" data-act="tap" data-side="' + side + '" data-id="?"><span class="n">?</span><span class="nm">' + tr('Unknown') + '<span class="bd">' + unkPills(side) + '</span></span></button></div></div>';
   const nfo = evInfo(g, sp);
   const ev = g.ev.slice(-8).reverse().map((e, i) => '<div class="ev' + (i === 0 ? ' evlast' : '') + '"><span>' + hms(e.ts) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + (e.s === 'home' ? 'H' : 'A') + ' ' + esc(who(g, e)) + ' · ' + evText(sp, e, nfo[e.id], nfo['f:' + e.id]) + '</span><button data-act="evdel" data-id="' + e.id + '">×</button></div>').join('') || '<div class="mute small">' + tr('No events yet') + '</div>';
-  const subStyle = ' style="flex-basis:100%;border-top:1px solid var(--line);padding-top:8px"';
-  let sub = '', goalRow = '';
+  const subStyle = ' style="min-height:53px;flex-basis:100%;border-top:1px solid var(--line);padding-top:8px"';
+  let sub = '';
   /* the clock only drives penalty timers, so sports without suspensions get no stop option */
   const stopBtn = (key, on, off) => sp.cards.some(c => c.durs.length) || g.tm.length
     ? '<button class="' + (S.ui[key] ? 'on' : '') + '" style="margin-left:auto" data-act="stopclk" data-k="' + key + '">' + tr(S.ui[key] ? on : off) + '</button>' : '';
@@ -469,8 +469,7 @@ function viewPlay() {
       sp.ptVals.map(v => '<button class="kp ' + (S.ui.pv === v ? 'on' : '') + '" data-act="pval" data-v="' + v + '">' + v + '</button>').join('') : '';
     const types = sp.goalTypes.length ? '<span class="mute small">' + tr('Type') + '</span><button class="' + (!S.ui.gt ? 'on' : '') + '" data-act="gtype" data-t="">' + tr('Regular') + '</button>' +
       sp.goalTypes.map(t => '<button class="' + (S.ui.gt === t ? 'on' : '') + '" data-act="gtype" data-t="' + esc(t) + '">' + esc(t) + '</button>').join('') : '';
-    /* short enough to share the first row */
-    goalRow = '<span style="width:1px;height:32px;background:var(--line)"></span><div class="row">' + pts + types + goalStop.replace(' style="margin-left:auto"', '') + '</div>';
+    sub = '<div class="row"' + subStyle + '>' + pts + types + goalStop + '</div>';
   } else if (S.ui.mode === 'sub') {
     const info = side => {
       const u = subOf(g, side), name = '<b style="color:var(--' + side + ')">' + esc(g[side].name) + '</b> ';
@@ -501,10 +500,11 @@ function viewPlay() {
   const pad = keypad || timers ? '<aside class="kpside">' + keypad + timers + '</aside>' : '';
   return '<div class="card top"><div class="row"><button data-act="per" data-d="-1">−</button><b style="font-size:20px">' + esc(perTxt(sp, g.per)) + '</b><button data-act="per" data-d="1">+</button>' +
     '<span style="width:1px;height:32px;background:var(--line);margin:0 4px"></span>' +
-    (modes.includes('goal') ? mb('goal', esc(sp.score)) : '') + (modes.includes('pen') ? mb('pen', penLabel(sp)) : '') + (modes.includes('sub') ? mb('sub', tr('Substitution')) : '') + '</div>' + goalRow +
+    (modes.includes('goal') ? mb('goal', esc(sp.score)) : '') + (modes.includes('pen') ? mb('pen', penLabel(sp)) : '') + (modes.includes('sub') ? mb('sub', tr('Substitution')) : '') + '</div>' +
     '<div class="row" style="margin-left:auto">' + (setWinner(g, sp) ? '<button class="pri" data-act="endset">' + tr('End set') + '</button>' : '') +
     '<button class="' + (S.ui.rb ? 'on' : '') + '" data-act="rbtoggle">' + tr('Schedule') + '</button><button class="' + (S.ui.evp ? 'on' : '') + '" data-act="evtoggle">' + tr('Events') + '</button></div>' +
-    sub + openRow + '</div>' +
+    /* the options of the mode are always the second row, kept even if empty so the rosters do not move on switching */
+    (sub || (modes.length > 1 ? '<div class="row"' + subStyle + '></div>' : '')) + openRow + '</div>' +
     '<div class="play ' + (S.ui.rb ? '' : 'norb') + (pad ? ' haskp' : '') + (side ? '' : ' noside') + '">' + pad + col('home') + col('away') +
     (side ? '<aside class="side">' + side + '</aside>' : '') + '</div>';
 }
