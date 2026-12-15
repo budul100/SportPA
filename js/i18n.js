@@ -9,6 +9,9 @@ function tr(s, v) { let r = (LANG === 'de' && DE[s]) || s; if (v) r = r.replace(
 /* user-defined terms (period name, scoring name) inside a sentence: German nouns keep their capital letter */
 const inText = s => LANG === 'de' ? s : s.toLowerCase();
 const DE = {
+  "Team fouls: this period (game)": "Teamfouls: laufende Periode (gesamt)",
+  "Team fouls per {p}": "Teamfouls pro {p}",
+  "Shows the fouls of the current {p}, the game total in brackets. Overtime counts with the last one.": "Zeigt die Fouls der laufenden Periode ({p}), in Klammern die Spielsumme. Die Verlängerung zählt zur letzten Periode.",
   "Result": "Endstand",
   "Scorers": "Schützen",
   "Start (play stopped)": "Start (Spiel gestoppt)",

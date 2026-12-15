@@ -95,6 +95,7 @@ const acts = {
   'sp-gclk'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.gclk = GCLK_ORDER[(GCLK_ORDER.indexOf(x.gclk) + 1) % GCLK_ORDER.length]; save(); render(); },
   'sp-keep'(el) { const x = S.sports.find(q => q.id === el.dataset.id); x.keep = !x.keep; save(); render(); },
   'sp-set'(el) { const s = sportById(el.dataset.id); s.setScore = !s.setScore; save(); render(); },
+  'sp-foulper'(el) { const s = sportById(el.dataset.id); s.foulPer = !s.foulPer; save(); render(); },
   'sp-subs'(el) { const s = sportById(el.dataset.id); s.subs = !s.subs; save(); render(); },
   'sp-scoring'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.scoring = !s.scoring; save(); render(); },
   'sp-prim'(el) { const s = S.sports.find(x => x.id === el.dataset.id); s.primary = el.dataset.v; save(); render(); },

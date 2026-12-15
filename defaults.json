@@ -224,6 +224,7 @@
    "scoring": true,
    "ptVals": [1, 2, 3],
    "subs": true,
+   "foulPer": true,
    "onCourt": 5,
    "foulLimit": 5,
    "primary": "score",

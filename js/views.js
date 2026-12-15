@@ -156,7 +156,8 @@ function sportCard(s) {
   const penalties = (s.cards.length ? '<div class="cgrid mute small"><span>' + tr('Name') + '</span><span></span><span>' + tr('Suspension (s)') + '</span><span>' + tr('Out at') + '</span><span></span><span></span></div>' : '') + cards +
     '<button data-act="card-add" data-id="' + id + '">' + tr('+ Card') + '</button>' +
     (s.cards.length ? hint(tr('Several suspensions comma separated, empty = none. Out at: 0 = never, 1 = red card, 2 = second card ...')) : '') +
-    (s.cards.some(c => c.foul) ? grid(fld(tr('Foul limit'), num('foulLimit', s.foulLimit, 1), tr('Cards marked as Foul count together'))) : '');
+    (s.cards.some(c => c.foul) ? grid(fld(tr('Foul limit'), num('foulLimit', s.foulLimit, 1), tr('Cards marked as Foul count together'))) : '') +
+    (s.cards.some(c => c.foul) ? opt(tr('Team fouls per {p}', {p: esc(lc)}), 'sp-foulper', s.foulPer, tr('Shows the fouls of the current {p}, the game total in brackets. Overtime counts with the last one.', {p: esc(lc)})) : '');
   const team = opt(tr('Timeouts'), 'sp-to', s.timeouts, '',
       grid(fld(tr('Allowed per team'), num('toLimit', s.toLimit, 0), tr('0 = no limit')),
         fld(tr('Counting'), tog('sp-toper', s.toPer, s.toPer ? tr('Counted per {p}', {p: esc(lc)}) : tr('Counted per game'))))) +
@@ -442,7 +443,9 @@ function viewPlay() {
   };
   const teamBar = side => {
     const f = g.ev.filter(e => e.s === side && isFoul(sp, e)).length, n = toCount(g, sp, side), lim = sp.toLimit;
-    return (hasFouls(sp) ? '<span class="cf">' + tr('Fouls') + ' ' + f + '</span>' : '') +
+    /* team fouls of the current period (bonus), game total in brackets; overtime continues the last period */
+    const now = sp.foulPer ? g.ev.filter(e => e.s === side && isFoul(sp, e) && (g.per < sp.periods ? e.p === g.per : e.p >= sp.periods)).length : null;
+    return (hasFouls(sp) ? '<span class="cf"' + (sp.foulPer ? ' title="' + tr('Team fouls: this period (game)') + '"' : '') + '>' + tr('Fouls') + ' ' + (sp.foulPer ? now + ' (' + f + ')' : f) + '</span>' : '') +
       (sp.setScore && sp.scoring ? '<button data-act="tpoint" data-side="' + side + '" title="' + tr('Point for the team') + '" aria-label="' + tr('Point for the team') + '">+1</button>' : '') +
       (sp.timeouts ? '<button data-act="to" data-side="' + side + '"' + (lim && n >= lim ? ' style="border-color:var(--warn);color:var(--warn)"' : '') + '>' + tr('Timeout') + ' ' + n + (lim ? '/' + lim : '') + '</button>' : '');
   };

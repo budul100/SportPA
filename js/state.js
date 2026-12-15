@@ -76,8 +76,8 @@ function normSport(s) {
   s.coachFirst = !!s.coachFirst;
   /* set scoring, point values and substitutions: data from older versions takes them from the preset of the same sport */
   const preset = DEF.sports.find(x => x.id === (OLD_SPORT_IDS[s.id] || s.id));
-  ['setScore', 'setPts', 'lastPts', 'ptVals', 'subs', 'onCourt'].forEach(k => { if (s[k] === undefined && preset && preset[k] !== undefined) s[k] = clone(preset[k]); });
-  s.setScore = !!s.setScore; s.subs = !!s.subs;
+  ['setScore', 'setPts', 'lastPts', 'ptVals', 'subs', 'onCourt', 'foulPer'].forEach(k => { if (s[k] === undefined && preset && preset[k] !== undefined) s[k] = clone(preset[k]); });
+  s.setScore = !!s.setScore; s.subs = !!s.subs; s.foulPer = !!s.foulPer;
   s.setPts = Math.max(1, parseInt(s.setPts, 10) || 25); s.lastPts = Math.max(1, parseInt(s.lastPts, 10) || 15);
   s.onCourt = Math.max(1, parseInt(s.onCourt, 10) || 5);
   if (!Array.isArray(s.ptVals)) s.ptVals = [];
