@@ -52,18 +52,18 @@ textarea[data-auto]{overflow:hidden;resize:none}
 .intro.done .nm{text-decoration:line-through}
 .intro .dt{font-size:20px;font-weight:500;color:#c9d6e4;white-space:pre-wrap;line-height:1.55;margin-top:10px}
 .intro.done .dt{display:none}
-.top{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .score{font-size:34px;font-weight:800;display:flex;gap:14px;align-items:center}
 .score .h{color:var(--home);font-size:18px;max-width:240px}.score .a{color:var(--away);font-size:18px;max-width:240px}
 .play{display:grid;grid-template-columns:1fr 1fr 350px;gap:10px;align-items:start}
 .play.norb{grid-template-columns:1fr 1fr 310px}
 @media(max-width:1150px){.play,.play.norb{grid-template-columns:1fr 1fr}.play aside{grid-column:1/-1}}
 @media(max-width:700px){.play,.play.norb{grid-template-columns:1fr}}
-.side{position:sticky;top:72px;max-height:calc(100vh - 84px);overflow:auto;padding-right:2px}
+.side{position:sticky;top:calc(var(--navh,64px) + 8px);max-height:calc(100vh - var(--navh,64px) - 20px);overflow:auto;padding-right:2px}
 @media(max-width:1150px){.side{position:static;max-height:none}}
 /* left column: game time keypad and penalty timers */
 .play.haskp{grid-template-columns:240px 1fr 1fr 300px}
-.kpside{position:sticky;top:72px;max-height:calc(100vh - 84px);overflow:auto}
+.kpside{position:sticky;top:calc(var(--navh,64px) + 8px);max-height:calc(100vh - var(--navh,64px) - 20px);overflow:auto}
 .kpside .tm{flex-wrap:wrap}
 .kpside .tm .tt{font-size:26px}
 .kpside .card>.row:first-child{gap:4px}
@@ -78,7 +78,22 @@ textarea[data-auto]{overflow:hidden;resize:none}
 @media(min-width:1151px){.play.noside{grid-template-columns:1fr 1fr}.play.haskp.noside{grid-template-columns:240px 1fr 1fr}}
 /* always two players per row, so they only get wider or narrower and never change their place */
 @media(min-width:900px){.play .col .pcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.col h3{display:flex;justify-content:space-between}
+.col h3{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* team name takes the free space, fouls, +1 and timeout follow on the right */
+.col h3 .cn{flex:1 1 90px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col h3 .cf{font-size:14px;color:var(--text)}
+.col h3 button{min-height:36px;padding:4px 10px;font-size:14px;font-weight:600;color:var(--text)}
+/* scoreboard in the header; below 280px of free space it moves to its own line together with the time */
+.hsc{flex:1 1 280px;min-width:0;display:flex;gap:12px;align-items:center;justify-content:center}
+.hsc .hn{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px;font-weight:700}
+.hsc .hn:first-child{text-align:right}
+.hsm{display:flex;flex-direction:column;align-items:center;line-height:1.05}
+.hsm .sn{font-size:30px}
+.hsm .mute{font-size:12px}
+/* result and scorers in the Post-game tab */
+.result{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:17px}
+.result .rsc{font-size:22px;font-weight:800}
+.result .rteam{margin-top:6px}
 .col.home h3{color:var(--home)}.col.away h3{color:var(--away)}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}
 .pc{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 10px;min-height:68px;border-left-width:5px}

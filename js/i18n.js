@@ -9,6 +9,8 @@ function tr(s, v) { let r = (LANG === 'de' && DE[s]) || s; if (v) r = r.replace(
 /* user-defined terms (period name, scoring name) inside a sentence: German nouns keep their capital letter */
 const inText = s => LANG === 'de' ? s : s.toLowerCase();
 const DE = {
+  "Result": "Endstand",
+  "Scorers": "Schützen",
   "Start (play stopped)": "Start (Spiel gestoppt)",
   "Start waiting penalties": "Wartende Strafen starten",
   "Stop clock on goal: on": "Uhr bei Tor stoppen: an",

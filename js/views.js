@@ -20,7 +20,35 @@ function nav() {
   return '<nav><img class="brandimg" src="icons/icon-192.png" alt="SportPA" title="SportPA"><span class="ver verv">' + esc(appVer) + '</span>' + b('teams', tr('Teams')) + b('games', tr('Games')) + '<span class="sep"></span>' +
     (g ? b('plan', tr('Schedule')) + (ciIssues(g).length ? '<button data-act="view" data-v="checkin" class="warn ' + (v === 'checkin' ? 'on' : '') + '" title="' + tr('Check-in is incomplete') + '" aria-label="' + tr('Check-in is incomplete') + '">' + tr('Check-in') + ' ⚠</button>' : b('checkin', tr('Check-in'))) + b('intro', tr('Intro')) + b('play', tr('Game')) : '') +
     '<span class="sep"></span>' + b('settings', ico('gear'), tr('Settings')) + b('data', ico('disk'), tr('Data')) +
-    '<span class="navr">' + (g ? '<span class="mute small">' + esc(g.home.name) + ' vs ' + esc(g.away.name) + '</span>' : '') + '<b id="now" class="now"></b></span></nav>';
+    (g && v === 'play' ? headScore(g) : '') +
+    '<span class="navr">' + (g && v !== 'play' ? '<span class="mute small">' + esc(g.home.name) + ' vs ' + esc(g.away.name) + '</span>' : '') + '<b id="now" class="now"></b></span></nav>';
+}
+function headScore(g) {
+  const sp = spOf(g), name = side => '<span class="hn" style="color:var(--' + side + ')">' + esc(g[side].name) + '</span>';
+  return '<span class="hsc">' + name('home') + '<span class="hsm"><b class="sn">' + (sp.scoring ? score(g, 'home') + ' : ' + score(g, 'away') : tr('vs')) + '</b>' +
+    (sp.setScore && sp.scoring ? '<span class="mute">' + tr('Sets') + ' ' + setsWon(g, 'home') + ' : ' + setsWon(g, 'away') + '</span>' : '') + '</span>' + name('away') + '</span>';
+}
+/* scorers of one team, most points first, as "#7 Name (2, Ace)" */
+function scorerList(g, side) {
+  const sp = spOf(g), m = {};
+  g.ev.filter(e => e.t === 'goal' && e.s === side && e.e !== '-').forEach(e => { const o = m[e.e] || (m[e.e] = {n: 0, k: {}}); o.n += ptsOf(e); if (e.k) o.k[e.k] = (o.k[e.k] || 0) + 1; });
+  const key = id => { if (id === '?') return 1e10; const e = g.roster[side].find(x => x.id === id); return e ? numOf(e) : 1e9; };
+  /* with point values a single point is shown too, "(1)" differs from a basket worth 2 */
+  const det = o => { const p = []; if (o.n > 1 || sp.ptVals.length) p.push(o.n); Object.keys(o.k).forEach(k => p.push((o.k[k] > 1 ? o.k[k] + ' ' : '') + k)); return p.length ? ' (' + p.join(', ') + ')' : ''; };
+  return Object.keys(m).sort((x, y) => (m[y].n - m[x].n) || (key(x) - key(y))).map(id => shortWho(g, side, id) + det(m[id]));
+}
+/* Post-game: final score, set results and scorers to read out */
+function resultBlock(g, sp) {
+  if (!sp.scoring) return '';
+  let head = score(g, 'home') + ' : ' + score(g, 'away'), sets = '';
+  if (sp.setScore) {
+    head = setsWon(g, 'home') + ' : ' + setsWon(g, 'away');
+    const list = [];
+    for (let p = 1; p <= g.per; p++) if (score(g, 'home', p) || score(g, 'away', p)) list.push(score(g, 'home', p) + ':' + score(g, 'away', p));
+    sets = list.length ? '<div class="small">' + tr('Sets') + ': ' + list.join(', ') + '</div>' : '';
+  }
+  const team = side => '<div class="rteam"><b style="color:var(--' + side + ')">' + esc(g[side].name) + '</b>' + (scorerList(g, side).map(x => '<div>' + esc(x) + '</div>').join('') || '<div class="mute">–</div>') + '</div>';
+  return '<div class="result"><div class="rsc">' + tr('Result') + ' ' + head + '</div>' + sets + '<div class="mute small">' + tr('Scorers') + '</div>' + team('home') + team('away') + '</div>';
 }
 
 function viewGames() {
@@ -381,6 +409,7 @@ function rbPanel(g) {
   return '<div class="card"><div class="tabs">' + PH.filter(p => p[0] !== 'pre').map(p => '<button class="' + (ph === p[0] ? 'on' : '') + '" data-act="phase" data-p="' + p[0] + '">' + tr(p[1]) + '</button>').join('') +
     '<button data-act="rreset" style="flex:none;width:44px" title="' + tr('Reset checks') + '" aria-label="' + tr('Reset checks') + '">' + ico('reset') + '</button></div>' +
     '<div class="mute small" style="margin-bottom:8px">' + tr('{done} of {n} announced', {done: done, n: items.length}) + (ph === 'brk' ? ' · ' + tr('after {p}', {p: esc(g.per <= sp.periods ? inText(sp.label) + ' ' + g.per : sp.otLabel + (g.per - sp.periods))}) : '') + '</div>' +
+    (ph === 'post' ? resultBlock(g, sp) : '') +
     items.map(i => { const d = g.chk[rKey(g, ph, i.id)]; return '<div class="ritem ' + (d ? 'done' : '') + '" data-act="rchk" data-id="' + i.id + '"><span class="badge">' + (d ? '✓' : '') + '</span><div><div class="rt">' + esc(i.t || tr('(untitled)')) + '</div>' + (i.d ? '<div class="rd">' + esc(i.d) + '</div>' : '') + '</div></div>'; }).join('') +
     '<div class="row" style="margin-top:8px"><input id="qa" class="grow" style="width:auto" placeholder="' + tr('Add item ...') + '"><button data-act="p-qadd" title="' + tr('Add item') + '" aria-label="' + tr('Add item') + '">' + ico('plus') + '</button></div></div>';
 }
@@ -411,20 +440,20 @@ function viewPlay() {
     return [[goals, sp.ptVals.length ? tr('Pts') : esc(sp.score), 'p-g'], [fouls, tr('Foul'), 'p-f'], [pens.length - fouls, tr('Pen'), 'p-p']]
       .map(([n, label, cls]) => n ? '<span class="pill ' + cls + '">' + label + ' ' + n + '</span>' : '').join('');
   };
+  const teamBar = side => {
+    const f = g.ev.filter(e => e.s === side && isFoul(sp, e)).length, n = toCount(g, sp, side), lim = sp.toLimit;
+    return (hasFouls(sp) ? '<span class="cf">' + tr('Fouls') + ' ' + f + '</span>' : '') +
+      (sp.setScore && sp.scoring ? '<button data-act="tpoint" data-side="' + side + '" title="' + tr('Point for the team') + '" aria-label="' + tr('Point for the team') + '">+1</button>' : '') +
+      (sp.timeouts ? '<button data-act="to" data-side="' + side + '"' + (lim && n >= lim ? ' style="border-color:var(--warn);color:var(--warn)"' : '') + '>' + tr('Timeout') + ' ' + n + (lim ? '/' + lim : '') + '</button>' : '');
+  };
   const open = g.ev.filter(e => e.e === '?'), sel = open.find(e => e.id === assignId);
-  const col = side => '<div class="col ' + side + (sel && sel.s === side ? ' target' : '') + '"><h3><span>' + (side === 'home' ? tr('Home') : tr('Away')) + ': ' + esc(g[side].name) + '</span><span>' + (sp.scoring ? score(g, side) : '') + '</span></h3><div class="pcards">' +
+  const col = side => '<div class="col ' + side + (sel && sel.s === side ? ' target' : '') + '"><h3><span class="cn">' + esc(g[side].name) + '</span>' + teamBar(side) + '</h3><div class="pcards">' +
     ordered(g.roster[side].filter(e => e.on), gameTags(g)).map(e => pcard(g, side, e, sp)).join('') +
     '<button class="pc ' + side + ' unk" data-act="tap" data-side="' + side + '" data-id="?"><span class="n">?</span><span class="nm">' + tr('Unknown') + '<span class="bd">' + unkPills(side) + '</span></span></button></div></div>';
   const nfo = evInfo(g, sp);
   const ev = g.ev.slice(-8).reverse().map((e, i) => '<div class="ev' + (i === 0 ? ' evlast' : '') + '"><span>' + hms(e.ts) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + (e.s === 'home' ? 'H' : 'A') + ' ' + esc(who(g, e)) + ' · ' + evText(sp, e, nfo[e.id], nfo['f:' + e.id]) + '</span><button data-act="evdel" data-id="' + e.id + '">×</button></div>').join('') || '<div class="mute small">' + tr('No events yet') + '</div>';
-  const scorers = side => {
-    const m = {}; g.ev.filter(e => e.t === 'goal' && e.s === side && e.e !== '-').forEach(e => { const o = m[e.e] || (m[e.e] = {n: 0, k: {}}); o.n += ptsOf(e); if (e.k) o.k[e.k] = (o.k[e.k] || 0) + 1; });
-    const key = id => { if (id === '?') return 1e10; const e = g.roster[side].find(x => x.id === id); return e ? numOf(e) : 1e9; };
-    const det = o => { const p = []; if (o.n > 1) p.push(o.n); Object.keys(o.k).forEach(k => p.push((o.k[k] > 1 ? o.k[k] + ' ' : '') + k)); return p.length ? ' (' + p.join(', ') + ')' : ''; };
-    return Object.keys(m).sort((x, y) => (m[y].n - m[x].n) || (key(x) - key(y))).map(id => shortWho(g, side, id) + det(m[id])).join(', ') || '–';
-  };
   const subStyle = ' style="flex-basis:100%;border-top:1px solid var(--line);padding-top:8px"';
-  let sub = '';
+  let sub = '', goalRow = '';
   /* the clock only drives penalty timers, so sports without suspensions get no stop option */
   const stopBtn = (key, on, off) => sp.cards.some(c => c.durs.length) || g.tm.length
     ? '<button class="' + (S.ui[key] ? 'on' : '') + '" style="margin-left:auto" data-act="stopclk" data-k="' + key + '">' + tr(S.ui[key] ? on : off) + '</button>' : '';
@@ -434,7 +463,8 @@ function viewPlay() {
       sp.ptVals.map(v => '<button class="kp ' + (S.ui.pv === v ? 'on' : '') + '" data-act="pval" data-v="' + v + '">' + v + '</button>').join('') : '';
     const types = sp.goalTypes.length ? '<span class="mute small">' + tr('Type') + '</span><button class="' + (!S.ui.gt ? 'on' : '') + '" data-act="gtype" data-t="">' + tr('Regular') + '</button>' +
       sp.goalTypes.map(t => '<button class="' + (S.ui.gt === t ? 'on' : '') + '" data-act="gtype" data-t="' + esc(t) + '">' + esc(t) + '</button>').join('') : '';
-    sub = '<div class="row"' + subStyle + '>' + pts + types + goalStop + '</div>';
+    /* short enough to share the first row */
+    goalRow = '<span style="width:1px;height:32px;background:var(--line)"></span><div class="row">' + pts + types + goalStop.replace(' style="margin-left:auto"', '') + '</div>';
   } else if (S.ui.mode === 'sub') {
     const info = side => {
       const u = subOf(g, side), name = '<b style="color:var(--' + side + ')">' + esc(g[side].name) + '</b> ';
@@ -454,16 +484,6 @@ function viewPlay() {
       stopBtn('stopPen', 'Stop clock on penalty: on', 'Stop clock on penalty: off') + '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" data-act="gclk">' + tr(GCLK_TXT[sp.gclk]) + '</button></div>';
   }
   const modes = modesOf(sp);
-  const tot = side => {
-    const f = g.ev.filter(e => e.s === side && isFoul(sp, e)).length, n = toCount(g, sp, side), lim = sp.toLimit;
-    return '<div class="scl row" style="gap:8px;margin-top:6px;' + (side === 'home' ? 'justify-content:flex-end' : '') + '">' + (hasFouls(sp) ? '<b>' + tr('Fouls') + ' ' + f + '</b>' : '') +
-      (sp.setScore && sp.scoring ? '<button class="kp" data-act="tpoint" data-side="' + side + '" title="' + tr('Point for the team') + '" aria-label="' + tr('Point for the team') + '">+1</button>' : '') +
-      (sp.timeouts ? '<button data-act="to" data-side="' + side + '" style="min-height:40px;' + (lim && n >= lim ? 'border-color:var(--warn);color:var(--warn)' : '') + '">' + tr('Timeout') + ' ' + n + (lim ? '/' + lim : '') + '</button>' : '') + '</div>';
-  };
-  const scoreBar = '<div class="sc"><div class="sh" style="text-align:right"><div class="tn" style="color:var(--home)">' + esc(g.home.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('home')) + '</div>' : '') + tot('home') + '</div>' +
-    '<div style="text-align:center"><div class="sn">' + (sp.scoring ? score(g, 'home') + ' : ' + score(g, 'away') : tr('vs')) + '</div>' +
-    (sp.setScore && sp.scoring ? '<div class="scl">' + tr('Sets') + ' ' + setsWon(g, 'home') + ' : ' + setsWon(g, 'away') + '</div>' : '') +
-    (setWinner(g, sp) ? '<button class="pri" data-act="endset">' + tr('End set') + '</button>' : '') + '</div><div class="sh"><div class="tn" style="color:var(--away)">' + esc(g.away.name) + '</div>' + (sp.scoring ? '<div class="scl">' + esc(scorers('away')) + '</div>' : '') + tot('away') + '</div></div>';
   const kind = e => e.t === 'goal' ? esc(sp.score) + (sp.ptVals.length ? ' +' + ptsOf(e) : '') : esc(e.cn || tr('Penalty'));
   const openRow = open.length ? '<div class="row"' + subStyle + '><span class="mute small">' + tr('Assign unknown') + '</span>' +
     open.map(e => '<button class="' + (e === sel ? 'on' : '') + '" data-act="assign" data-id="' + e.id + '">' + (e.s === 'home' ? 'H' : 'A') + ' · ' + kind(e) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + hms(e.ts) + '</button>').join('') +
@@ -475,9 +495,9 @@ function viewPlay() {
   const pad = keypad || timers ? '<aside class="kpside">' + keypad + timers + '</aside>' : '';
   return '<div class="card top"><div class="row"><button data-act="per" data-d="-1">−</button><b style="font-size:20px">' + esc(perTxt(sp, g.per)) + '</b><button data-act="per" data-d="1">+</button>' +
     '<span style="width:1px;height:32px;background:var(--line);margin:0 4px"></span>' +
-    (modes.includes('goal') ? mb('goal', esc(sp.score)) : '') + (modes.includes('pen') ? mb('pen', penLabel(sp)) : '') + (modes.includes('sub') ? mb('sub', tr('Substitution')) : '') + '</div>' +
-    scoreBar +
-    '<div class="row"><button class="' + (S.ui.rb ? 'on' : '') + '" data-act="rbtoggle">' + tr('Schedule') + '</button><button class="' + (S.ui.evp ? 'on' : '') + '" data-act="evtoggle">' + tr('Events') + '</button></div>' +
+    (modes.includes('goal') ? mb('goal', esc(sp.score)) : '') + (modes.includes('pen') ? mb('pen', penLabel(sp)) : '') + (modes.includes('sub') ? mb('sub', tr('Substitution')) : '') + '</div>' + goalRow +
+    '<div class="row" style="margin-left:auto">' + (setWinner(g, sp) ? '<button class="pri" data-act="endset">' + tr('End set') + '</button>' : '') +
+    '<button class="' + (S.ui.rb ? 'on' : '') + '" data-act="rbtoggle">' + tr('Schedule') + '</button><button class="' + (S.ui.evp ? 'on' : '') + '" data-act="evtoggle">' + tr('Events') + '</button></div>' +
     sub + openRow + '</div>' +
     '<div class="play ' + (S.ui.rb ? '' : 'norb') + (pad ? ' haskp' : '') + (side ? '' : ' noside') + '">' + pad + col('home') + col('away') +
     (side ? '<aside class="side">' + side + '</aside>' : '') + '</div>';
@@ -527,6 +547,7 @@ function render() {
   const y = window.scrollY, sideEl = document.querySelector('.side'), sy = sideEl ? sideEl.scrollTop : 0, kpEl = document.querySelector('.kpside'), ky = kpEl ? kpEl.scrollTop : 0;
   $('#app').innerHTML = nav() + '<main>' + VIEWS[S.ui.view]() + '</main>';
   document.querySelectorAll('textarea[data-auto]').forEach(autosize);
+  const bar = document.querySelector('nav'); if (bar) document.documentElement.style.setProperty('--navh', bar.offsetHeight + 'px');
   window.scrollTo(0, y);
   const s2 = document.querySelector('.side'); if (s2) s2.scrollTop = sy;
   const k2 = document.querySelector('.kpside'); if (k2) k2.scrollTop = ky;

@@ -29,7 +29,7 @@ It runs entirely in the browser (plain HTML, CSS and JavaScript, no build step, 
 
 ### During the game
 
-- **One-tap tracking**: goals, fouls, penalties and timeouts, with running score, scorers, event log and undo. Each goal, foul or penalty shows the event log for the announcement and hides the schedule.
+- **One-tap tracking**: goals, fouls, penalties and timeouts, with the running score in the header, event log and undo. Final score and scorers are listed in the *Post-game* tab. Each goal, foul or penalty shows the event log for the announcement and hides the schedule.
 - **Unknown player**: record now, assign the player later.
 - **Sets and points**: score per set with sets won and team points (volleyball), 1, 2 or 3 points per basket (basketball).
 - **Substitutions**: mark who is waiting and who leaves, then announce the change (see *Substitutions*).
