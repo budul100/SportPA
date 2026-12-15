@@ -217,7 +217,10 @@ function ciSide(g, side) {
     (sp.coachFirst ? coachBlock + players : players + coachBlock) + '</div>';
 }
 function viewCheckin() {
-  const g = cur(), issues = ciIssues(g), side = ['ref', 'away', 'home'].includes(S.ui.ci) ? S.ui.ci : 'ref';
+  const g = cur(), issues = ciIssues(g);
+  /* a game opened for the first time starts with whatever comes first in its order, afterwards the selection is kept */
+  if (S.ui.ciGame !== g.id) { S.ui.ciGame = g.id; S.ui.ci = spOf(g).introOrder[0]; }
+  const side = ['ref', 'away', 'home'].includes(S.ui.ci) ? S.ui.ci : spOf(g).introOrder[0];
   const bad = k => issues.some(i => i.k === k);
   const item = (k, label, sub) => '<button class="team ' + (side === k ? 'on' : '') + (bad(k) ? ' warn' : '') + '" data-act="ciside" data-side="' + k + '">' + (bad(k) ? '<span class="wi">⚠</span>' : '') + label + ' <span class="mute small">' + sub + '</span></button>';
   const cnt = sd => g.roster[sd].filter(e => e.on).length + '/' + g.roster[sd].length;
