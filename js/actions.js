@@ -254,7 +254,7 @@ const acts = {
     toast(g[side].name + ': ' + subTxt(g, e), true);
     showLog();
   },
-  sublineup(el) { if (!arm(el)) return; Object.assign(subOf(cur(), el.dataset.side), {court: [], set: false, in: [], out: []}); save(); render(); },
+  sublineup(el) { if (!arm(el)) return; Object.assign(subOf(cur(), el.dataset.side), {court: [], set: false, in: [], out: [], since: Date.now()}); save(); render(); },
   assign(el) { assignId = assignId === el.dataset.id ? null : el.dataset.id; render(); },
   tap(el) {
     const g = cur(), sp = spOf(g), side = el.dataset.side, id = el.dataset.id, mode = S.ui.mode;

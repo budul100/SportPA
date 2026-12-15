@@ -1,6 +1,6 @@
 // Cache-first service worker so the app works fully offline after the first load.
 // Bump VERSION whenever any file in FILES changes, otherwise clients keep the old version.
-const VERSION = 'sportpa-v74';
+const VERSION = 'sportpa-v76';
 const FILES = ['./', './index.html', './manifest.json', './defaults.json', './css/styles.css',
   './js/config.js', './js/i18n.js', './js/state.js', './js/parser.js', './js/views.js', './js/actions.js', './js/main.js',
   './icons/icon-192.png', './icons/icon-512.png'];

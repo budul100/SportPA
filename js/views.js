@@ -319,7 +319,9 @@ function pcard(g, side, e, sp) {
   const cp = sp.cards.filter(c => !(c.foul && single)).map(c => { const n = cardCnt(g, e.id, c.id); return n ? '<span class="pill" style="background:' + cardCol(c) + '33;color:' + cardCol(c) + '">' + esc(c.name) + ' ' + n + '</span>' : ''; }).join('');
   const legacy = g.ev.filter(x => x.t === 'pen' && x.e === e.id && !cardOf(sp, x.c)).length;
   const u = sp.subs ? subOf(g, side) : null, on = u && u.court.includes(e.id), waits = u && u.in.includes(e.id), leaves = u && u.out.includes(e.id);
-  const court = !u ? '' : (on ? ' court' : u.set && !waits ? ' bench' : '') + (waits ? ' waits' : '');
+  /* who just came in or left is shown in italics until anything else is recorded */
+  const moved = !!u && justSubbed(g, side, u.since).includes(e.id);
+  const court = !u ? '' : (on ? ' court' : u.set && !waits ? ' bench' : '') + (moved ? ' moved' : '') + (waits ? ' waits' : '');
   const subPill = waits ? '<span class="pill p-in">▲ ' + tr('waiting') + '</span>' : leaves ? '<span class="pill p-out">▼ ' + tr('leaving') + '</span>' : '';
   return '<button class="pc ' + side + (why ? ' out' : fw ? ' fw' : '') + court + '" data-act="tap" data-side="' + side + '" data-id="' + e.id + '"><span class="n">' + esc(e.n || '–') + '</span><span class="nm">' + esc(e.name) +
     '<span class="bd">' + shownF(tags, e.f).map(c => badge(tags, c) + ' ').join('') +
@@ -349,6 +351,15 @@ function evInfo(g, sp) {
 function subTxt(g, e) {
   const list = ids => ids.map(id => shortWho(g, e.s, id)).join(', ');
   return [e.in.length ? tr('In') + ': ' + list(e.in) : '', e.out.length ? tr('Out') + ': ' + list(e.out) : ''].filter(Boolean).join(' / ');
+}
+/* players of this team's latest substitution, while nothing but substitutions was recorded since
+   (both teams changing in the same stoppage count as one action) */
+function justSubbed(g, side, since) {
+  for (let i = g.ev.length - 1; i >= 0 && g.ev[i].t === 'sub'; i--) {
+    const x = g.ev[i];
+    if (x.s === side) return x.ts > (since || 0) ? x.in.concat(x.out) : [];
+  }
+  return [];
 }
 /* Event text: what happened plus the detail in brackets (score, foul number, card) */
 function evText(sp, e, n, fouls) {
