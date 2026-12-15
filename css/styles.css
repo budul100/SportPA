@@ -65,6 +65,8 @@ textarea[data-auto]{overflow:hidden;resize:none}
 .play.haskp{grid-template-columns:240px 1fr 1fr 300px}
 .kpside{position:sticky;top:calc(var(--navh,64px) + 8px);max-height:calc(100vh - var(--navh,64px) - 20px);overflow:auto}
 .kpside .tm{flex-wrap:wrap}
+/* the label always has its own line, so a short one does not pull the time up beside it */
+.kpside .tm>div:first-child{flex:0 0 100%}
 .kpside .tm .tt{font-size:26px}
 .kpside .card>.row:first-child{gap:4px}
 .kpside .gcv{min-width:0}
