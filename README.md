@@ -56,7 +56,8 @@ Copy a roster table and paste it under *Teams > New team* (choose the sport firs
 | Token | Meaning |
 | --- | --- |
 | `7` | A number (1 to 3 digits). Applies to the next name. |
-| `G`, `C`, ... | Any tag code of the team's sport (see *Settings*). Applies to the next name. Written behind a name (`Anna Spieker TW`) it applies to that name. |
+| `G`, `C`, ... | Any tag code or tag label of the team's sport (see *Settings*), e.g. `G` or `Goalkeeper` (labels and multi-character codes ignore case, labels may contain spaces). Applies to the next name. If the first tag in the table stands behind a name (columns like number, name, nation, year, position), all tags apply to the name before them. Written directly behind a name (`Anna Spieker TW`) it applies to that name. |
+| `2006`, `GER`, `Nation`, ... | Years of birth, three-letter nation codes (unless they are a tag code) and column headers are skipped. |
 | `Trainer:`, `Coach:`, `Staff:` | Everything after it is read as coaches or staff. |
 | anything else | A player name. |
 

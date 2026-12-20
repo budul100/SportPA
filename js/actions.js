@@ -35,7 +35,10 @@ const acts = {
   /* teams */
   tsort(el) { S.ui.tsort = el.dataset.v === 'name' ? 'name' : 'num'; rowOrd = {}; save(); render(); },
   tsel(el) { S.ui.team = el.dataset.id; impMsg = ''; impName = ''; rowOrd = {}; save(); render(); },
-  tdel(el) { if (!arm(el)) return; S.teams = S.teams.filter(t => t.id !== S.ui.team); S.ui.team = null; save(); render(); },
+  tdel(el) {
+    /* a team that is part of a game stays until that game is deleted */
+    if (S.games.some(g => g.home.tid === S.ui.team || g.away.tid === S.ui.team)) { toast(tr('Team is used in a game and cannot be deleted')); return; }
+    if (!arm(el)) return; S.teams = S.teams.filter(t => t.id !== S.ui.team); S.ui.team = null; save(); render(); },
   tpadd() { team().players.push({id: uid(), name: '', n: '', f: [], ph: ''}); save(); render(); },
   tpdel(el) { if (!arm(el)) return; const t = team(); t.players = t.players.filter(p => p.id !== el.dataset.id); save(); render(); },
   tpflag(el) { const t = team(), p = t.players.find(x => x.id === el.dataset.id); p.f = toggleF(p.f, el.dataset.f, teamTags(t)); save(); render(); },

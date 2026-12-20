@@ -13,6 +13,19 @@ function flipName(name) {
 const flipStaff = t => /^((van|von|de|der|den|da|di|le|la)\s+)*[^\s,]+,[^,]+$/i.test(t) ? flipName(t) : t;
 function parseRoster(text, tags) {
   const codes = tags.map(t => t.code);
+  /* A tag cell holds the code ("G") or the label ("Goalkeeper", "Linke Seite"). Labels and codes longer than one character ignore case. */
+  const byLow = new Map();
+  tags.forEach(t => [t.code, t.label].forEach(x => { const k = String(x || '').trim().toLowerCase(); if (k && !byLow.has(k)) byLow.set(k, t.code); }));
+  const tagCode = x => codes.includes(x) ? x : (x.length > 1 && byLow.get(x.toLowerCase())) || null;
+  /* Codes of one cell: the whole cell ("Linke Seite"), else a list ("G, C" / "G/C"), else words ("G C") */
+  const flagsOf = t => {
+    const one = tagCode(t); if (one) return [one];
+    for (const sep of [/\s*[,\/;]\s*/, /\s+/]) {
+      const p = t.split(sep).filter(Boolean), f = p.map(tagCode);
+      if (p.length > 1 && f.every(Boolean)) return f;
+    }
+    return null;
+  };
   const raw = [];
   for (const line of text.split(/\r?\n/)) for (const c of line.split('\t')) {
     const t = c.replace(/ /g, ' ').replace(/\s+/g, ' ').trim(); if (t) raw.push(t);
@@ -25,11 +38,13 @@ function parseRoster(text, tags) {
     tk.push(r);
   }
   const isNum = t => /^\d{1,3}$/.test(t);
-  const isFl = t => { const p = t.split(/[\s,\/]+/).filter(Boolean); return p.length > 0 && p.every(x => codes.includes(x)); };
+  const isFl = t => !!flagsOf(t);
+  /* Columns without a field in the app are skipped: year of birth, nation (three capitals, unless it is a tag code) and header cells */
+  const isSkip = t => /^(19|20)\d{2}$/.test(t) || /^(nr\.?|no\.?|#|spieler|player|name|nation|jahrgang|jg\.?|position|pos\.?)$/i.test(t) || (/^[A-Z]{3}$/.test(t) && !isFl(t));
   const isStaff = t => /^(trainer|coach|coaches|staff|betreuer)s?:?$/i.test(t);
   /* Layout: the number stands either before the name ("7" / "Name") or below it ("Name" / "7").
      Decided by the last entry of the player block: a number there means the numbers follow the names. */
-  const si = tk.findIndex(isStaff), core = (si < 0 ? tk : tk.slice(0, si)).filter(t => !isFl(t));
+  const si = tk.findIndex(isStaff), core = (si < 0 ? tk : tk.slice(0, si)).filter(t => !isFl(t) && !isSkip(t));
   const after = core.length > 1 && isNum(core[core.length - 1]) && !isNum(core[0]);
   /* Tag codes written behind a name ("Anna Spieker TW") become tags */
   const splitSuffix = name => {
@@ -39,12 +54,16 @@ function parseRoster(text, tags) {
   };
   /* Comparison key: lower case, without a trailing unknown abbreviation such as "K" */
   const base = n => n.replace(/\s+[A-ZÄÖÜ]{1,3}$/, '').toLowerCase();
-  let teamName = '', mode = 'p', pn = null, pf = [], pend = 0, orphan = 0;
+  /* tagSide: tags stand before ("before") or behind ("after") the name of their row, decided by the first tag found.
+     lastName: the last relevant token was a name, so a tag behind it still belongs to that row. */
+  let teamName = '', mode = 'p', pn = null, pf = [], pend = 0, orphan = 0, tagSide = null, lastName = false;
   const players = [], staff = [], warn = [];
   for (let i = 0; i < tk.length; i++) {
     const t = tk[i], nxt = tk[i + 1];
-    if (isStaff(t)) { mode = 's'; pn = null; pf = []; pend = 0; continue; }
+    if (isStaff(t)) { mode = 's'; pn = null; pf = []; pend = 0; lastName = false; continue; }
+    if (isSkip(t)) continue;
     if (isNum(t)) {
+      lastName = false;
       if (!after) { mode = 'p'; pn = t; continue; }
       if (mode === 's') continue;
       if (!pend) { orphan++; continue; }
@@ -54,9 +73,11 @@ function parseRoster(text, tags) {
       while (j > players.length - pend && base(players[j - 1].name) === base(players[players.length - 1].name)) { j--; players[j].n = t; }
       pend = 0; continue;
     }
-    if (isFl(t)) {
-      const fl = t.split(/[\s,\/]+/).filter(Boolean);
-      if (after && pend) players[players.length - 1].f = players[players.length - 1].f.concat(fl); else pf = pf.concat(fl);
+    const fl = flagsOf(t);
+    if (fl) {
+      const last = players[players.length - 1];
+      if (!after && tagSide === null && mode === 'p') tagSide = last && lastName ? 'after' : 'before';
+      if (after && pend || !after && tagSide === 'after' && lastName) last.f = last.f.concat(fl); else pf = pf.concat(fl);
       continue;
     }
     if (mode === 's') {
@@ -69,7 +90,7 @@ function parseRoster(text, tags) {
     if (!after && !players.length && pn === null && !teamName && nxt && isNum(nxt)) { teamName = t; continue; }
     if (!after && teamName && pn === null && t.toLowerCase() === teamName.toLowerCase() && nxt && isNum(nxt)) continue;
     const s = splitSuffix(t);
-    players.push({name: s.name, n: pn || '', f: pf.concat(s.f)}); pn = null; pf = []; if (after) pend++;
+    players.push({name: s.name, n: pn || '', f: pf.concat(s.f)}); pn = null; pf = []; lastName = true; if (after) pend++;
   }
   /* repeated entries: same number and name anywhere, or the same name twice in a row (one copy may carry an abbreviation, one may lack the number) */
   const seen = new Map(), out = [], unk = new Set(); let removed = 0;

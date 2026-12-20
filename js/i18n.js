@@ -120,6 +120,7 @@ const DE = {
   "Last name": "Nachname",
   "+ Player": "+ Spieler",
   "Delete team": "Team löschen",
+  "Team is used in a game and cannot be deleted": "Team ist einem Spiel zugeordnet und kann nicht gelöscht werden",
   "Import roster": "Kader importieren",
   "New team": "Neues Team",
   "e.g. HC Example 1": "z. B. HC Beispiel 1",
