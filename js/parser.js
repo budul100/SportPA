@@ -39,8 +39,8 @@ function parseRoster(text, tags) {
   }
   const isNum = t => /^\d{1,3}$/.test(t);
   const isFl = t => !!flagsOf(t);
-  /* Columns without a field in the app are skipped: year of birth, nation (three capitals, unless it is a tag code) and header cells */
-  const isSkip = t => /^(19|20)\d{2}$/.test(t) || /^(nr\.?|no\.?|#|spieler|player|name|nation|jahrgang|jg\.?|position|pos\.?)$/i.test(t) || (/^[A-Z]{3}$/.test(t) && !isFl(t));
+  /* Columns without a field in the app are skipped: year of birth, nation (three capitals, unless it is a tag code), header cells and separators such as "--" */
+  const isSkip = t => /^[^\p{L}\p{N}]+$/u.test(t) || /^(19|20)\d{2}$/.test(t) || /^(nr\.?|no\.?|#|spieler|player|name|nation|jahrgang|jg\.?|position|pos\.?)$/i.test(t) || (/^[A-Z]{3}$/.test(t) && !isFl(t));
   const isStaff = t => /^(trainer|coach|coaches|staff|betreuer)s?:?$/i.test(t);
   /* Layout: the number stands either before the name ("7" / "Name") or below it ("Name" / "7").
      Decided by the last entry of the player block: a number there means the numbers follow the names. */

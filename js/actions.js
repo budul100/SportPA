@@ -60,15 +60,19 @@ const acts = {
       /* same name and number: already there. Same name, existing player without number: the number is added to that player.
          Same name with another number: a second player. Same name without number while the name exists: nothing to add. */
       const tags = teamTags(t), same = (x, p) => x.name.toLowerCase() === p.name.toLowerCase();
+      /* tags of an already existing player are merged in (counts as updated only if something changed) */
+      const addF = (x, p) => { const f = normF(x.f.concat(p.f), tags), ch = f.length !== x.f.length; x.f = f; return ch; };
       r.players.forEach(p => {
-        if (t.players.some(x => same(x, p) && x.n === p.n)) return;
+        const ex = t.players.find(x => same(x, p) && x.n === p.n);
+        if (ex) { if (addF(ex, p)) upd++; return; }
         const bare = p.n ? t.players.find(x => same(x, p) && !x.n) : null;
-        if (bare) { bare.n = p.n; bare.f = normF(bare.f.concat(p.f), tags); upd++; return; }
-        if (!p.n && t.players.some(x => same(x, p))) return;
+        if (bare) { bare.n = p.n; addF(bare, p); upd++; return; }
+        const any = !p.n ? t.players.find(x => same(x, p)) : null;
+        if (any) { if (addF(any, p)) upd++; return; }
         t.players.push(mk(p)); added++;
       });
     }
-    impMsg = empty ? '' : '<div class="okbox">' + tr('{n} players imported', {n: m === 'append' ? added : r.players.length}) + (upd ? ', ' + tr('numbers added to {n} existing players', {n: upd}) : '') + (r.staff.length ? ', ' + tr('coaches: {names}', {names: esc(r.staff.join(', '))}) : '') + '.</div>' + warnBox(r.warn);
+    impMsg = empty ? '' : '<div class="okbox">' + tr('{n} players imported', {n: m === 'append' ? added : r.players.length}) + (upd ? ', ' + tr('numbers or tags added to {n} existing players', {n: upd}) : '') + (r.staff.length ? ', ' + tr('coaches: {names}', {names: esc(r.staff.join(', '))}) : '') + '.</div>' + warnBox(r.warn);
     rowOrd = {};
     save(); render();
   },

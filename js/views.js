@@ -97,12 +97,13 @@ function viewTeams() {
       '<input placeholder="' + tr('Name') + '" value="' + esc(p.name) + '" data-inp="tp" data-k="name" data-id="' + p.id + '">' +
       '<input placeholder="' + tr('Say as') + '" value="' + esc(p.ph || '') + '" data-inp="tp" data-k="ph" data-id="' + p.id + '">' +
       '<button data-act="tpdel" data-id="' + p.id + '">×</button></div>').join('');
-    ed = '<div class="card"><label>' + tr('Team name') + '</label><input value="' + esc(t.name) + '" data-inp="tf" data-k="name">' +
+    ed = '<div class="card"><label>' + tr('Team name') + '</label><div class="row" style="flex-wrap:nowrap"><input value="' + esc(t.name) + '" data-inp="tf" data-k="name">' +
+      '<button class="danger" data-act="tdel" title="' + tr('Delete team') + '" aria-label="' + tr('Delete team') + '">' + ico('trash') + '</button></div>' +
       '<label>' + tr('Sport (defines the player tags)') + '</label><select data-inp="tsport">' + sportOpts(sportById(t.sport).id) + '</select>' +
       '<label>' + tr('Coaches / staff') + '</label><input value="' + esc(t.staff || '') + '" data-inp="tf" data-k="staff">' +
       '<div class="row" style="margin-top:12px;margin-bottom:6px;justify-content:space-between"><h3 style="margin:0">' + tr('Roster ({n})', {n: t.players.length}) + '</h3><span class="row"><span class="mute small">' + tr('Sort') + '</span>' +
       '<button class="' + (byName ? '' : 'on') + '" data-act="tsort" data-v="num">' + tr('Number') + '</button><button class="' + (byName ? 'on' : '') + '" data-act="tsort" data-v="name">' + tr('Last name') + '</button></span></div>' + rows +
-      '<div class="row" style="margin-top:8px"><button data-act="tpadd">' + tr('+ Player') + '</button><button class="danger" data-act="tdel" title="' + tr('Delete team') + '" aria-label="' + tr('Delete team') + '">' + ico('x') + '</button></div></div>';
+      '<div class="row" style="margin-top:8px"><button data-act="tpadd">' + tr('+ Player') + '</button></div></div>';
   }
   /* "New team" and the import into an existing team are separate cards, so the sport choice only shows up for new teams */
   const imp = '<div class="card"><h3>' + (t ? tr('Import roster') : tr('New team')) + '</h3>' +

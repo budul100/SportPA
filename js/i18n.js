@@ -278,7 +278,7 @@ const DE = {
   "Clock ↑ per period": "Uhr ↑ pro Periode",
   "Clock ↑ whole game": "Uhr ↑ ganzes Spiel",
   "No coaches checked in": "Kein Trainer eingecheckt",
-  "numbers added to {n} existing players": "Nummern bei {n} bestehenden Spielern ergänzt",
+  "numbers or tags added to {n} existing players": "Nummern oder Tags bei {n} bestehenden Spielern ergänzt",
   "+ Coach": "+ Trainer",
   "Order": "Reihenfolge",
   "Applies to Check-in and Intro.": "Gilt für Check-in und Intro.",
