@@ -128,8 +128,8 @@ function sportCard(s) {
   const grid = (...f) => '<div class="fields">' + f.join('') + '</div>';
   const txt = (k, v) => '<input value="' + esc(v) + '" ' + inp(k) + '>';
   const num = (k, v, min) => '<input type="number" min="' + min + '" value="' + v + '" ' + inp(k) + '>';
-  const opt = (label, act, on, h, body) => '<div class="opt"><div class="row opth"><div class="grow"><b>' + label + '</b>' + hint(h) + '</div>' +
-    tog(act, on, on ? tr('On') : tr('Off')) + '</div>' + (on && body ? body : '') + '</div>';
+  const opt = (label, act, on, h, body, v) => '<div class="opt"><div class="row opth"><div class="grow"><b>' + label + '</b>' + hint(h) + '</div>' +
+    tog(act, on, on ? tr('On') : tr('Off'), v) + '</div>' + (on && body ? body : '') + '</div>';
   const cards = s.cards.map(c => '<div class="cgrid"><input placeholder="' + tr('Name') + '" value="' + esc(c.name) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="name">' +
     '<button data-act="card-col" data-id="' + id + '" data-cid="' + esc(c.id) + '" style="background:' + cardCol(c) + '" title="' + tr('Colour') + '" aria-label="' + tr('Colour') + '"></button>' +
     '<input placeholder="' + tr('e.g. 300, 600') + '" value="' + esc(c.durs.join(', ')) + '" data-inp="card" data-id="' + id + '" data-cid="' + esc(c.id) + '" data-k="durs">' +
@@ -147,7 +147,10 @@ function sportCard(s) {
       fld(tr('Minutes per period'), num('perMin', s.perMin, 0), tr('0 = unknown')),
       fld(tr('Overtime label'), txt('otLabel', s.otLabel), tr('OT gives OT1, OT2 ...'))) +
     '<div class="opt"><div class="row opth"><div class="grow"><b>' + tr('Scoreboard time') + '</b>' + hint(tr('Recorded with a penalty to show when it ends. Direction can be changed per game.')) + '</div>' +
-    tog('sp-gclk', s.gclk !== 'off', tr(GCLK_TXT[s.gclk])) + '</div></div>';
+    tog('sp-gclk', s.gclk !== 'off', tr(GCLK_TXT[s.gclk])) + '</div></div>' +
+    (s.timers && s.cards.some(c => c.durs.length) ?
+      opt(tr('Stop clock on goal'), 'sp-flag', s.stopGoal, tr('Stops all penalty countdowns when a goal is entered'), '', 'stopGoal') +
+      opt(tr('Stop clock on penalty'), 'sp-flag', s.stopPen, tr('Stops all penalty countdowns when a penalty is entered'), '', 'stopPen') : '');
   const scoring = opt(tr('Record scoring'), 'sp-scoring', s.scoring, '',
     grid(fld(tr('Name'), txt('score', s.score), tr('Goal, Point, Run ...')),
       fld(tr('Special types'), txt('goalTypes', s.goalTypes.join(', ')), tr('Comma separated, empty = regular only')),
@@ -158,7 +161,11 @@ function sportCard(s) {
     '<button data-act="card-add" data-id="' + id + '">' + tr('+ Card') + '</button>' +
     (s.cards.length ? hint(tr('Several suspensions comma separated, empty = none. Out at: 0 = never, 1 = red card, 2 = second card ...')) : '') +
     (s.cards.some(c => c.foul) ? grid(fld(tr('Foul limit'), num('foulLimit', s.foulLimit, 1), tr('Cards marked as Foul count together'))) : '') +
-    (s.cards.some(c => c.foul) ? opt(tr('Team fouls per {p}', {p: esc(lc)}), 'sp-foulper', s.foulPer, tr('Shows the fouls of the current {p}, the game total in brackets. Overtime counts with the last one.', {p: esc(lc)})) : '');
+    (s.cards.some(c => c.foul) ? opt(tr('Team fouls per {p}', {p: esc(lc)}), 'sp-foulper', s.foulPer, tr('Shows the fouls of the current {p}, the game total in brackets. Overtime counts with the last one.', {p: esc(lc)})) : '') +
+    (s.cards.some(c => c.durs.length) ? opt(tr('Penalty timers'), 'sp-flag', s.timers, tr('Countdown for every suspension in the Game tab'), '', 'timers') : '') +
+    (s.cards.length ? opt(tr('Cards for coaches and bench'), 'sp-flag', s.bench, tr('Coaches and bench can be tapped in penalty mode'),
+      s.cards.some(c => c.foul) ? opt(tr('Count as team fouls'), 'sp-flag', s.benchTeam, tr('FIBA basketball does not count them'), '', 'benchTeam') : '', 'bench') : '');
+
   const team = opt(tr('Timeouts'), 'sp-to', s.timeouts, '',
       grid(fld(tr('Allowed per team'), num('toLimit', s.toLimit, 0), tr('0 = no limit')),
         fld(tr('Counting'), tog('sp-toper', s.toPer, s.toPer ? tr('Counted per {p}', {p: esc(lc)}) : tr('Counted per game'))))) +
@@ -166,7 +173,7 @@ function sportCard(s) {
       grid(fld(tr('Players on court'), num('onCourt', s.onCourt, 1))));
   const handling = (s.scoring && s.cards.length ? fld(tr('Primary record type'), '<div class="row">' +
       tog('sp-prim', base === 'goal', esc(s.score), 'score') + tog('sp-prim', base === 'pen', penLabel(s), 'pen') + '</div>', tr('The Game tab starts in it')) : '') +
-    opt(tr('Keep the selected mode'), 'sp-keep', s.keep, tr('Otherwise it returns to the primary record type after each entry')) +
+    opt(tr('Keep the selected mode'), 'sp-keep', s.keep, tr('Otherwise it returns to the primary record type after each entry. Cards not marked as Foul always return to the previous selection.')) +
     opt(tr('Reset the Breaks checklist'), 'sp-brk', s.brkReset !== false, tr('For every {p}, otherwise the checks stay until you reset them', {p: esc(lc)}));
   return '<div class="card"><div class="row"><input class="grow" style="width:auto;font-size:18px;font-weight:700" value="' + esc(s.name) + '" ' + inp('name') + '><button class="danger" data-act="sp-del" data-id="' + id + '" title="' + tr('Delete sport') + '" aria-label="' + tr('Delete sport') + '">' + ico('x') + '</button></div></div>' +
     sec(tr('Match structure'), flow) + sec(tr('Scoring'), scoring) + sec(tr('Penalties'), penalties) + sec(tr('Team'), team) + sec(tr('Operation'), handling) +
@@ -174,14 +181,16 @@ function sportCard(s) {
       '<div class="mute small" style="margin-bottom:8px">' + tr('Order after Pre-game and position of the coaches within a team. Both can be changed per game in the Intro tab.') + '</div><div class="row">' +
       '<select style="width:auto" data-inp="sporder" data-id="' + id + '">' + orderOpts(s.introOrder) + '</select>' + tog('sp-coach', s.coachFirst, s.coachFirst ? tr('Coaches: before players') : tr('Coaches: after players')) + '</div>') +
     sec(tr('Player tags'),
-      '<div class="mute small" style="margin-bottom:8px">' + tr('Short codes shown next to a player, also recognised by the roster import. Priority tags are listed first in lineups.') + '</div>' + tags +
+      '<div class="mute small" style="margin-bottom:8px">' + tr('Short codes shown next to a player, also recognised by the roster import. Priority tags are listed first in lineups.') + '</div>' +
+      '<div class="row" style="margin-bottom:10px"><span class="mute small">' + tr('Show tags in') + '</span>' +
+      [['checkin', 'Check-in'], ['intro', 'Intro'], ['play', 'Game']].map(([k, n]) => tog('sp-tagview', s.tagViews[k], tr(n), k)).join('') + '</div>' + tags +
       '<button data-act="tag-add" data-id="' + id + '">' + tr('+ Tag') + '</button>');
 }
 function viewSettings() {
   const cur = sportById(S.ui.setSport);
   const list = S.sports.map(x => '<button class="team ' + (x.id === cur.id ? 'on' : '') + '" data-act="setsel" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('');
   return '<h2>' + tr('Settings') + '</h2><div class="grid2 setgrid"><div>' + list + '<button class="team" data-act="sp-add">' + tr('+ Sport') + '</button></div><div>' +
-    '<div class="mute small" style="margin-bottom:10px">' + tr('Changes apply to new games. Existing games keep the settings they were created with, except for player tags, which always follow the sport.') + '</div>' + sportCard(cur) + '</div></div>';
+    '<div class="mute small" style="margin-bottom:10px">' + tr('Changes apply to new games. Existing games keep the settings they were created with, except for player tags, tag visibility, clock stop, penalty timers, coach cards and keeping the mode, which always follow the sport.') + '</div>' + sportCard(cur) + '</div></div>';
 }
 
 /* Completeness check for the check-in. Only a warning, it never blocks anything (things may be missing on purpose). */
@@ -203,7 +212,7 @@ function ciSide(g, side) {
   /* same order as in the Intro tab when the tab is opened (priority tags, number), coaches before or after the players as set for the game */
   const rows = keptOrder(g.id + side, L, x => ordered(x, tags)).map(e => '<div class="ci ' + (e.on ? '' : 'off') + '"><button class="chk ' + (e.on ? 'on' : '') + '" data-act="ci-on" data-side="' + side + '" data-id="' + e.id + '">' + (e.on ? '✓' : '') + '</button>' +
     '<input class="' + (e.on && dups.has(e.n) ? 'dup' : '') + '" inputmode="numeric" placeholder="' + tr('No.') + '" value="' + esc(e.n) + '" data-inp="ci-f" data-ci="1" data-k="n" data-side="' + side + '" data-id="' + e.id + '">' +
-    '<span class="fl">' + tags.map(t => tagBtn(tags, t.code, e.f.includes(t.code), 'data-act="ci-flag" data-f="' + esc(t.code) + '" data-side="' + side + '" data-id="' + e.id + '"')).join('') + '</span>' +
+    '<span class="fl">' + (liveSp(g).tagViews.checkin ? tags : []).map(t => tagBtn(tags, t.code, e.f.includes(t.code), 'data-act="ci-flag" data-f="' + esc(t.code) + '" data-side="' + side + '" data-id="' + e.id + '"')).join('') + '</span>' +
     '<input placeholder="' + tr('Name') + '" value="' + esc(e.name) + '" data-inp="ci-f" data-k="name" data-side="' + side + '" data-id="' + e.id + '">' +
     '<input placeholder="' + tr('Say as') + '" value="' + esc(e.ph || '') + '" data-inp="ci-f" data-k="ph" data-side="' + side + '" data-id="' + e.id + '">' +
     '<button data-act="ci-del" data-side="' + side + '" data-id="' + e.id + '">×</button></div>').join('');
@@ -279,9 +288,10 @@ function viewIntro() {
   }
   const tags = gameTags(g), L = ordered(g.roster[side].filter(e => e.on), tags);
   /* tags come first, right before the number ("captain with the 11"); the tag column has a fixed width so the numbers line up */
-  const tw = Math.max(0, ...L.map(e => shownF(tags, e.f).length)), tgs = html => tw ? '<span class="tgs" style="min-width:' + (tw * 50 + (tw - 1) * 6) + 'px">' + html + '</span>' : '';
-  const coaches = staffList(g, side).map(c => '<button class="intro ' + (g.ann['coach:' + side + ':' + c.id] ? 'done' : '') + '" data-act="ann" data-id="coach:' + side + ':' + c.id + '">' + tgs('') + '<span class="n" style="font-size:22px;color:var(--mute)">' + tr('Coach') + '</span><span class="nm">' + esc(c.name) + '</span></button>').join('');
-  const rows = L.map(e => '<button class="intro ' + (g.ann[e.id] ? 'done' : '') + '" data-act="ann" data-id="' + e.id + '">' + tgs(shownF(tags, e.f).map(c => badge(tags, c)).join('')) + '<span class="n">' + esc(e.n || '–') + '</span><span><span class="nm">' + esc(e.name) + '</span>' +
+  const introF = e => liveSp(g).tagViews.intro ? shownF(tags, e.f) : [];
+  const tw = Math.max(0, ...L.map(e => introF(e).length)), tgs = html => tw ? '<span class="tgs" style="min-width:' + (tw * 50 + (tw - 1) * 6) + 'px">' + html + '</span>' : '';
+  const coaches = staffList(g, side).map(c => '<button class="intro ' + (g.ann['coach:' + side + ':' + c.id] ? 'done' : '') + '" data-act="ann" data-id="coach:' + side + ':' + c.id + '">' + tgs('') + '<span class="n staff">' + tr('Coaches and staff') + '</span><span class="nm">' + esc(c.name) + '</span></button>').join('');
+  const rows = L.map(e => '<button class="intro ' + (g.ann[e.id] ? 'done' : '') + '" data-act="ann" data-id="' + e.id + '">' + tgs(introF(e).map(c => badge(tags, c)).join('')) + '<span class="n">' + esc(e.n || '–') + '</span><span><span class="nm">' + esc(e.name) + '</span>' +
     (e.ph ? '<div class="ph">' + esc(e.ph) + '</div>' : '') + '</span></button>').join('') || '<div class="mute">' + tr('No players marked as present.') + '</div>';
   return tabs + (sp.coachFirst ? coaches + rows : rows + coaches);
 }
@@ -312,8 +322,15 @@ let assignId = null; /* event that waits for its player */
 function who(g, ev) {
   if (ev.t === 'to' || ev.e === '-') return g[ev.s].name;
   if (ev.e === '?') return tr('Unknown');
+  if (ev.st) return staffName(g, ev.s, ev.e);
   const e = g.roster[ev.s].find(x => x.id === ev.e);
   return e ? ((e.n ? '#' + e.n + ' ' : '') + e.name) : '?';
+}
+/* coaches and the bench can receive cards too (optional per sport) */
+function staffName(g, side, id) {
+  if (id === 'bench') return tr('Bench');
+  const c = g[side].coaches.find(x => x.id === id);
+  return c ? c.name : '?';
 }
 function shortWho(g, side, id) {
   if (id === '?') return '?';
@@ -343,13 +360,28 @@ function clkHtml(g) {
 function timersHtml(g) {
   return g.tm.map(t => '<div class="tm ' + tmClass(t) + '" data-tid="' + t.id + '"><div>' + tmLabel(t) + '</div><div class="tt">' + fmtT(t.rem) + '</div><div class="row tmb" style="flex-wrap:nowrap">' + tmBtns(t) + '</div></div>').join('') || '<div class="mute small">' + tr('No active penalties') + '</div>';
 }
+/* card pills of a coach or the bench */
+function staffPills(g, sp, side, id) {
+  return sp.cards.map(c => {
+    const n = g.ev.filter(x => x.t === 'pen' && x.s === side && x.e === id && x.c === c.id).length;
+    return n ? '<span class="pill" style="background:' + cardCol(c) + '33;color:' + cardCol(c) + '">' + esc(c.name) + ' ' + n + '</span>' : '';
+  }).join('');
+}
+function staffCard(g, sp, side, id, role, name) {
+  const why = outWhy(g, sp, id, true);
+  return '<button class="pc staff ' + side + (why ? ' out' : '') + '" data-act="tap" data-side="' + side + '" data-id="' + id + '"><span class="nm"><span class="role">' + role + '</span>' + esc(name) +
+    '<span class="bd">' + staffPills(g, sp, side, id) + (why ? '<span class="pill p-p">' + tr('OUT') + '</span>' : '') + '</span></span></button>';
+}
+function staffCards(g, sp, side) {
+  if (S.ui.mode !== 'pen' || !liveSp(g).bench) return '';
+  return staffList(g, side).map(c => staffCard(g, sp, side, c.id, tr('Coaches and staff'), c.name)).join('') + staffCard(g, sp, side, 'bench', '', tr('Bench'));
+}
 function pcard(g, side, e, sp) {
   const tags = gameTags(g);
   const goals = g.ev.reduce((n, x) => x.t === 'goal' && x.e === e.id ? n + ptsOf(x) : n, 0), fouls = foulCnt(g, sp, e.id), why = outWhy(g, sp, e.id);
   const foulOut = hasFouls(sp) && fouls >= sp.foulLimit, fw = fouls > 0 && fouls === sp.foulLimit - 1;
-  /* with a single foul card the foul total says it all */
-  const single = sp.cards.filter(c => c.foul).length === 1;
-  const cp = sp.cards.filter(c => !(c.foul && single)).map(c => { const n = cardCnt(g, e.id, c.id); return n ? '<span class="pill" style="background:' + cardCol(c) + '33;color:' + cardCol(c) + '">' + esc(c.name) + ' ' + n + '</span>' : ''; }).join('');
+  /* cards counting as foul are already part of the foul total, so they get no pill of their own */
+  const cp = sp.cards.filter(c => !c.foul).map(c => { const n = cardCnt(g, e.id, c.id); return n ? '<span class="pill" style="background:' + cardCol(c) + '33;color:' + cardCol(c) + '">' + esc(c.name) + ' ' + n + '</span>' : ''; }).join('');
   const legacy = g.ev.filter(x => x.t === 'pen' && x.e === e.id && !cardOf(sp, x.c)).length;
   const u = sp.subs ? subOf(g, side) : null, on = u && u.court.includes(e.id), waits = u && u.in.includes(e.id), leaves = u && u.out.includes(e.id);
   /* who just came in or left gets a dashed frame until anything else is recorded */
@@ -357,7 +389,7 @@ function pcard(g, side, e, sp) {
   const court = !u ? '' : (on ? ' court' : u.set && !waits ? ' bench' : '') + moved + (waits ? ' waits' : '');
   const subPill = waits ? '<span class="pill p-in">▲ ' + tr('waiting') + '</span>' : leaves ? '<span class="pill p-out">▼ ' + tr('leaving') + '</span>' : '';
   return '<button class="pc ' + side + (why ? ' out' : fw ? ' fw' : '') + court + '" data-act="tap" data-side="' + side + '" data-id="' + e.id + '"><span class="n">' + esc(e.n || '–') + '</span><span class="nm">' + esc(e.name) +
-    '<span class="bd">' + shownF(tags, e.f).map(c => badge(tags, c) + ' ').join('') +
+    '<span class="bd">' + (liveSp(g).tagViews.play ? shownF(tags, e.f) : []).map(c => badge(tags, c) + ' ').join('') +
     subPill + (goals ? '<span class="pill p-g">' + (sp.ptVals.length ? tr('Pts') : esc(sp.score)) + ' ' + goals + '</span>' : '') + (fouls ? '<span class="pill p-f">' + tr('Foul') + ' ' + fouls + (foulOut ? ' ' + tr('OUT') : '') + '</span>' : '') + cp +
     (legacy ? '<span class="pill p-p">' + tr('Pen') + ' ' + legacy + '</span>' : '') + (why && !foulOut ? '<span class="pill p-p">' + tr('OUT') + '</span>' : '') + '</span></span></button>';
 }
@@ -402,9 +434,9 @@ function evText(sp, e, n, fouls) {
   const c = cardOf(sp, e.c), bits = [];
   if ((c || e.cn) && !foulOnly(sp)) bits.push(esc(c ? c.name : e.cn));
   if (e.d) bits.push(fmtDur(e.d));
-  if (fouls) bits.push((foulOnly(sp) ? '' : tr('Foul') + ' ') + fouls + (e.e === '?' ? '' : '/' + sp.foulLimit));
+  if (fouls) bits.push((foulOnly(sp) ? '' : tr('Foul') + ' ') + fouls + (e.e === '?' || e.st ? '' : '/' + sp.foulLimit));
   if (e.gt != null) bits.push(esc(gtSum(sp, e)));
-  if (e.e !== '?' && ((c && c.outAt > 0 && n >= c.outAt) || fouls >= sp.foulLimit)) bits.push(tr('OUT'));
+  if (e.e !== '?' && e.e !== 'bench' && ((c && c.outAt > 0 && n >= c.outAt) || (!e.st && fouls >= sp.foulLimit))) bits.push(tr('OUT'));
   return penLabel(sp) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
 }
 const rKey = (g, ph, id) => ph + (ph === 'brk' && spOf(g).brkReset !== false ? g.per : '') + '|' + id;
@@ -430,6 +462,18 @@ function clockRow(sp) {
     '<div class="kpad">' + kp + '</div>' +
     '<div class="row" style="margin-top:8px"><span class="mute small">' + tr('Period') + '</span><input type="number" inputmode="numeric" min="0" style="width:72px" value="' + (sp.perMin || '') + '" placeholder="0" data-inp="gsp"><span class="mute small">' + tr('min') + '</span></div></div>';
 }
+/* id of the event whose type is being replaced */
+let editId = null;
+/* all action types an event can be changed to; player and time stay as they are */
+function replacePanel(g, sp, e) {
+  const btn = (attrs, label, on, col) => '<button class="' + (on ? 'on' : '') + '"' + (col && !on ? ' style="border-color:' + col + ';color:' + col + '"' : '') + ' data-act="evrep" data-id="' + e.id + '" ' + attrs + '>' + label + '</button>';
+  /* goals only for players: coaches and the bench cannot score */
+  const goals = !sp.scoring || e.st ? '' : [''].concat(sp.goalTypes).map(k => (sp.ptVals.length ? sp.ptVals : [0]).map(v =>
+    btn('data-t="goal" data-k="' + esc(k) + '" data-v="' + v + '"', esc(sp.score) + (v ? ' +' + v : '') + (k ? ' · ' + esc(k) : ''), e.t === 'goal' && (e.k || '') === k && (!v || ptsOf(e) === v))).join('')).join('');
+  const cards = sp.cards.map(c => (c.durs.length ? c.durs : [0]).map(d =>
+    btn('data-t="pen" data-c="' + esc(c.id) + '" data-d="' + d + '"', esc(c.name) + (c.durs.length > 1 ? ' ' + fmtDur(d) : ''), e.t === 'pen' && e.c === c.id && (e.d || 0) === d, cardCol(c))).join('')).join('');
+  return '<div class="evrep">' + goals + cards + '</div>';
+}
 function viewPlay() {
   const g = cur(), sp = spOf(g);
   if (!modesOf(sp).includes(S.ui.mode)) S.ui.mode = baseMode(sp);
@@ -446,9 +490,9 @@ function viewPlay() {
       .map(([n, label, cls]) => n ? '<span class="pill ' + cls + '">' + label + ' ' + n + '</span>' : '').join('');
   };
   const teamBar = side => {
-    const f = g.ev.filter(e => e.s === side && isFoul(sp, e)).length, n = toCount(g, sp, side), lim = sp.toLimit;
+    const f = g.ev.filter(e => e.s === side && isTeamFoul(g, sp, e)).length, n = toCount(g, sp, side), lim = sp.toLimit;
     /* team fouls of the current period (bonus), game total in brackets; overtime continues the last period */
-    const now = sp.foulPer ? g.ev.filter(e => e.s === side && isFoul(sp, e) && (g.per < sp.periods ? e.p === g.per : e.p >= sp.periods)).length : null;
+    const now = sp.foulPer ? g.ev.filter(e => e.s === side && isTeamFoul(g, sp, e) && (g.per < sp.periods ? e.p === g.per : e.p >= sp.periods)).length : null;
     return (hasFouls(sp) ? '<span class="cf"' + (sp.foulPer ? ' title="' + tr('Team fouls: this period (game)') + '"' : '') + '>' + tr('Fouls') + ' ' + (sp.foulPer ? now + ' (' + f + ')' : f) + '</span>' : '') +
       (sp.setScore && sp.scoring ? '<button data-act="tpoint" data-side="' + side + '" title="' + tr('Point for the team') + '" aria-label="' + tr('Point for the team') + '">+1</button>' : '') +
       (sp.timeouts ? '<button data-act="to" data-side="' + side + '"' + (lim && n >= lim ? ' style="border-color:var(--warn);color:var(--warn)"' : '') + '>' + tr('Timeout') + ' ' + n + (lim ? '/' + lim : '') + '</button>' : '');
@@ -456,21 +500,20 @@ function viewPlay() {
   const open = g.ev.filter(e => e.e === '?'), sel = open.find(e => e.id === assignId);
   const col = side => '<div class="col ' + side + (sel && sel.s === side ? ' target' : '') + '"><h3><span class="cn">' + esc(g[side].name) + '</span>' + teamBar(side) + '</h3><div class="pcards">' +
     ordered(g.roster[side].filter(e => e.on), gameTags(g)).map(e => pcard(g, side, e, sp)).join('') +
+    staffCards(g, sp, side) +
     '<button class="pc ' + side + ' unk" data-act="tap" data-side="' + side + '" data-id="?"><span class="n">?</span><span class="nm">' + tr('Unknown') + '<span class="bd">' + unkPills(side) + '</span></span></button></div></div>';
   const nfo = evInfo(g, sp);
-  const ev = g.ev.slice(-8).reverse().map((e, i) => '<div class="ev' + (i === 0 ? ' evlast' : '') + '"><span>' + hms(e.ts) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + (e.s === 'home' ? 'H' : 'A') + ' ' + esc(who(g, e)) + ' · ' + evText(sp, e, nfo[e.id], nfo['f:' + e.id]) + '</span><button data-act="evdel" data-id="' + e.id + '">×</button></div>').join('') || '<div class="mute small">' + tr('No events yet') + '</div>';
+  const ev = g.ev.slice(-8).reverse().map((e, i) => '<div class="ev' + (i === 0 ? ' evlast' : '') + '"><span>' + hms(e.ts) + ' · ' + esc(perShort(sp, e.p)) + ' · ' + (e.s === 'home' ? 'H' : 'A') + ' ' + esc(who(g, e)) + ' · ' + evText(sp, e, nfo[e.id], nfo['f:' + e.id]) + '</span><span class="evbtn">' +
+    ((e.t === 'goal' || e.t === 'pen') && e.e !== '-' ? '<button class="' + (editId === e.id ? 'on' : '') + '" data-act="evedit" data-id="' + e.id + '" title="' + tr('Replace action') + '" aria-label="' + tr('Replace action') + '">' + ico('edit') + '</button>' : '') +
+    '<button data-act="evdel" data-id="' + e.id + '">×</button></span></div>' + (editId === e.id ? replacePanel(g, sp, e) : '')).join('') || '<div class="mute small">' + tr('No events yet') + '</div>';
   const subStyle = ' style="min-height:53px;flex-basis:100%;border-top:1px solid var(--line);padding-top:8px"';
   let sub = '';
-  /* the clock only drives penalty timers, so sports without suspensions get no stop option */
-  const stopBtn = (key, on, off) => sp.cards.some(c => c.durs.length) || g.tm.length
-    ? '<button class="' + (S.ui[key] ? 'on' : '') + '" style="margin-left:auto" data-act="stopclk" data-k="' + key + '">' + tr(S.ui[key] ? on : off) + '</button>' : '';
-  const goalStop = stopBtn('stopGoal', 'Stop clock on goal: on', 'Stop clock on goal: off');
-  if (S.ui.mode === 'goal' && (sp.goalTypes.length || sp.ptVals.length || goalStop)) {
+  if (S.ui.mode === 'goal' && (sp.goalTypes.length || sp.ptVals.length)) {
     const pts = sp.ptVals.length ? '<span class="mute small">' + tr('Points') + '</span>' +
       sp.ptVals.map(v => '<button class="kp ' + (S.ui.pv === v ? 'on' : '') + '" data-act="pval" data-v="' + v + '">' + v + '</button>').join('') : '';
     const types = sp.goalTypes.length ? '<span class="mute small">' + tr('Type') + '</span><button class="' + (!S.ui.gt ? 'on' : '') + '" data-act="gtype" data-t="">' + tr('Regular') + '</button>' +
       sp.goalTypes.map(t => '<button class="' + (S.ui.gt === t ? 'on' : '') + '" data-act="gtype" data-t="' + esc(t) + '">' + esc(t) + '</button>').join('') : '';
-    sub = '<div class="row"' + subStyle + '>' + pts + types + goalStop + '</div>';
+    sub = '<div class="row"' + subStyle + '>' + pts + types + '</div>';
   } else if (S.ui.mode === 'sub') {
     const info = side => {
       const u = subOf(g, side), name = '<b style="color:var(--' + side + ')">' + esc(g[side].name) + '</b> ';
@@ -485,9 +528,10 @@ function viewPlay() {
     const c = cardOf(sp, S.ui.card);
     sub = '<div class="row"' + subStyle + '><span class="mute small">' + tr('Card') + '</span>' +
       sp.cards.map(k => '<button style="border-color:' + cardCol(k) + ';' + (k.id === c.id ? 'background:' + cardCol(k) + ';color:#04121f;font-weight:700' : 'color:' + cardCol(k)) + '" data-act="pcard" data-id="' + esc(k.id) + '">' + esc(k.name) + '</button>').join('') +
-      (c.durs.length ? '<span class="mute small">' + tr('Suspension') + '</span>' + c.durs.map(d => '<button class="' + (S.ui.pen === d ? 'on' : '') + '" data-act="pdur" data-d="' + d + '">' + fmtDur(d) + '</button>').join('') : '<span class="mute small">' + tr('No suspension') + '</span>') +
+      /* without penalty timers a single fixed duration needs no button */
+      (!c.durs.length ? '<span class="mute small">' + tr('No suspension') + '</span>' : c.durs.length === 1 && !liveSp(g).timers ? '' : '<span class="mute small">' + tr('Suspension') + '</span>' + c.durs.map(d => '<button class="' + (S.ui.pen === d ? 'on' : '') + '" data-act="pdur" data-d="' + d + '">' + fmtDur(d) + '</button>').join('')) +
       (c.outAt ? '<span class="mute small">' + (c.outAt === 1 ? tr('Player is out') : tr('Player is out at card {n}', {n: c.outAt})) + '</span>' : '') +
-      stopBtn('stopPen', 'Stop clock on penalty: on', 'Stop clock on penalty: off') + '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" data-act="gclk">' + tr(GCLK_TXT[sp.gclk]) + '</button></div>';
+      '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" style="margin-left:auto" data-act="gclk">' + tr(GCLK_TXT[sp.gclk]) + '</button></div>';
   }
   const modes = modesOf(sp);
   const kind = e => e.t === 'goal' ? esc(sp.score) + (sp.ptVals.length ? ' +' + ptsOf(e) : '') : esc(e.cn || tr('Penalty'));
@@ -496,7 +540,7 @@ function viewPlay() {
     (sel ? '<b style="color:var(--acc)">' + tr('Now tap the player of {name}', {name: esc(g[sel.s].name)}) + '</b>' : '') + '</div>' : '';
   /* side columns exist only while they have content, otherwise the rosters get the width */
   const keypad = clockRow(sp), side = (S.ui.rb ? rbPanel(g) : '') + (S.ui.evp ? '<div class="card" id="evp"><h3>' + tr('Events') + '</h3>' + ev + '</div>' : '');
-  const timers = g.tm.length ? '<div class="card"><div id="clkbar">' + clkHtml(g) + '</div><div id="timers" style="margin-top:8px">' + timersHtml(g) + '</div></div>'
+  const timers = g.tm.length && liveSp(g).timers ? '<div class="card"><div id="clkbar">' + clkHtml(g) + '</div><div id="timers" style="margin-top:8px">' + timersHtml(g) + '</div></div>'
     : '';
   const pad = keypad || timers ? '<aside class="kpside">' + keypad + timers + '</aside>' : '';
   return '<div class="card top"><div class="row"><button data-act="per" data-d="-1">−</button><b style="font-size:20px">' + esc(perTxt(sp, g.per)) + '</b><button data-act="per" data-d="1">+</button>' +

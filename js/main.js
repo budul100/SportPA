@@ -4,14 +4,14 @@ let lastTick = performance.now();
 function updateNow() { const el = $('#now'); if (el) { const t = hms(Date.now()); if (el.textContent !== t) el.textContent = t; } }
 function updateAlarm() {
   const g = cur(); let st = '';
-  if (g) { if (g.tm.some(t => t.st === 'done')) st = 'done'; else if (g.clk && g.tm.some(t => t.st === 'run' && tmClass(t) === 'warn')) st = 'warn'; }
+  if (g && liveSp(g).timers) { if (g.tm.some(t => t.st === 'done')) st = 'done'; else if (g.clk && g.tm.some(t => t.st === 'run' && tmClass(t) === 'warn')) st = 'warn'; }
   const c = st ? 'alarm-' + st : ''; if (document.body.className !== c) document.body.className = c;
 }
 setInterval(() => {
   const now = performance.now(), dt = Math.min(now - lastTick, 2000); lastTick = now;
   updateNow();
   const g = cur();
-  if (g && g.clk) {
+  if (g && g.clk && liveSp(g).timers) {
     let changed = false; const had = g.tm.some(t => t.st === 'run');
     g.tm.forEach(t => {
       if (t.st !== 'run') return;

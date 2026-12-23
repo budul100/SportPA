@@ -24,7 +24,7 @@ const GCLK_TXT = {off: 'Game clock: off', down: 'Clock ↓ counts down', up: 'Cl
 function blank() {
   const sp = DEF.sports.find(x => x.id === DEF.defaultSport) || DEF.sports[0];
   return {teams: [], games: [], sports: clone(DEF.sports).map(normSport), templates: {}, cur: null,
-    ui: {view: 'games', team: null, lang: 'auto', dt: 'app', ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: 'first', side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false, stopGoal: false, stopPen: false,
+    ui: {view: 'games', team: null, lang: 'auto', dt: 'app', ci: 'ref', pl: 'pre', setSport: sp.id, nextLeft: false, impSport: sp.id, tsort: 'num', prio: 'first', side: 'pre', mode: 'goal', card: null, pen: null, gt: '', phase: 'brk', rb: true, evp: false, hold: false, prev: null,
       draft: {sport: sp.id, home: '', away: '', date: today(), from: ''}}};
 }
 function mkPlan(spId, S) {
@@ -75,6 +75,10 @@ function normSport(s) {
   if (!Array.isArray(s.tags)) s.tags = [];
   if (!INTRO_ORDERS.some(o => o.join() === String(s.introOrder))) s.introOrder = INTRO_ORDERS[0].slice();
   s.coachFirst = !!s.coachFirst;
+  s.stopGoal = !!s.stopGoal; s.stopPen = !!s.stopPen;
+  if (s.timers === undefined) { const p = DEF.sports.find(x => x.id === (OLD_SPORT_IDS[s.id] || s.id)); s.timers = !p || p.timers !== false; }
+  s.timers = !!s.timers; s.bench = !!s.bench; s.benchTeam = !!s.benchTeam;
+  s.tagViews = Object.assign({checkin: true, intro: true, play: true}, s.tagViews);
   /* set scoring, point values and substitutions: data from older versions takes them from the preset of the same sport */
   const preset = DEF.sports.find(x => x.id === (OLD_SPORT_IDS[s.id] || s.id));
   ['setScore', 'setPts', 'lastPts', 'ptVals', 'subs', 'onCourt', 'foulPer'].forEach(k => { if (s[k] === undefined && preset && preset[k] !== undefined) s[k] = clone(preset[k]); });
@@ -97,6 +101,11 @@ function migrate(S) {
       sp.tags = clone(oldTags || (preset && preset.tags) || []);
     }
     if (sp.coachFirst == null) sp.coachFirst = !!oldCoachFirst;
+    /* the clock stop options were global before, now they belong to the sport */
+    if (sp.stopGoal === undefined) sp.stopGoal = !!S.ui.stopGoal;
+    if (sp.stopPen === undefined) sp.stopPen = !!S.ui.stopPen;
+    /* first start with these options: water polo keeps the selected mode from now on */
+    if (sp.timers === undefined && (OLD_SPORT_IDS[id] || id) === 'water-polo') sp.keep = true;
     normSport(sp);
   };
   if (!S.sports) S.sports = clone(DEF.sports);
@@ -129,7 +138,7 @@ function migrate(S) {
     t.sport = g ? g.sport : sid(S.ui.draft.sport);
     if (!S.sports.find(x => x.id === t.sport)) t.sport = S.sports[0].id;
   });
-  delete S.tags; delete S.ui.coachFirst;
+  delete S.tags; delete S.ui.coachFirst; delete S.ui.stopGoal; delete S.ui.stopPen;
   const d = S.ui.draft; d.sport = sid(d.sport);
   if (!S.sports.find(x => x.id === d.sport)) d.sport = S.sports[0].id;
   if (!S.sports.find(x => x.id === S.ui.impSport)) S.ui.impSport = d.sport;
@@ -214,18 +223,22 @@ const penLabel = sp => tr(foulOnly(sp) ? 'Foul' : 'Penalty');
 const isFoul = (sp, e) => e.t === 'pen' && !!(cardOf(sp, e.c) || {}).foul;
 const foulCnt = (g, sp, id) => g.ev.filter(e => e.e === id && isFoul(sp, e)).length;
 const cardCnt = (g, id, cardId) => g.ev.filter(e => e.t === 'pen' && e.e === id && (e.c || '') === cardId).length;
-/* Why a player is excluded (foul limit or a card with an exclusion threshold), '' if not */
-function outWhy(g, sp, id) {
-  if (id === '?') return '';
-  if (hasFouls(sp) && foulCnt(g, sp, id) >= sp.foulLimit) return 'Foul ' + sp.foulLimit;
+/* Why a player is excluded (foul limit or a card with an exclusion threshold), '' if not.
+   Coaches (staff) only get out by a card, the bench as a whole never. */
+function outWhy(g, sp, id, staff) {
+  if (id === '?' || id === 'bench') return '';
+  if (!staff && hasFouls(sp) && foulCnt(g, sp, id) >= sp.foulLimit) return 'Foul ' + sp.foulLimit;
   const c = sp.cards.find(x => x.outAt > 0 && cardCnt(g, id, x.id) >= x.outAt);
   return c ? c.name : '';
 }
 
 /* ---------- helpers ---------- */
 const sportById = id => S.sports.find(x => x.id === id) || S.sports[0];
-/* Tags are defined per sport. Games follow the current sport settings and fall back to their own copy if the sport was deleted. */
-const gameTags = g => (S.sports.find(x => x.id === g.sport) || g.sp).tags;
+/* Tags and operating options follow the current sport settings. A game falls back to its own copy if the sport was deleted. */
+const liveSp = g => S.sports.find(x => x.id === g.sport) || g.sp;
+const gameTags = g => liveSp(g).tags;
+/* team fouls include coach and bench fouls only if the sport says so */
+const isTeamFoul = (g, sp, e) => isFoul(sp, e) && (!e.st || liveSp(g).benchTeam);
 const teamTags = t => sportById(t.sport).tags;
 const tagOf = (tags, c) => tags.find(t => t.code === c);
 const tagCol = (tags, c) => { const t = tagOf(tags, c); return COLORS[(t ? t.c : 5) % COLORS.length]; };

@@ -138,6 +138,7 @@
   },
   {
    "id": "water-polo",
+   "timers": false,
    "timeouts": true,
    "toLimit": 2,
    "toPer": false,
@@ -149,7 +150,7 @@
    "scoring": true,
    "foulLimit": 3,
    "primary": "score",
-   "keep": false,
+   "keep": true,
    "brkReset": false,
    "goalTypes": [
     "Penalty (5 m)"

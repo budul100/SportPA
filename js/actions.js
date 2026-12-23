@@ -22,10 +22,24 @@ function tapSub(g, sp, side, id) {
   if (u.court.includes(id)) u.out = flip(u.out); else u.in = flip(u.in);
 }
 /* optional clock stop, separately for goals and penalties */
-function stopOn(g, mode) { if ((mode === 'goal' && S.ui.stopGoal) || (mode === 'pen' && S.ui.stopPen)) g.clk = false; }
+function stopOn(g, mode) { const o = liveSp(g); if ((mode === 'goal' && o.stopGoal) || (mode === 'pen' && o.stopPen)) g.clk = false; }
+/* Cards not counting as foul (yellow, red, ...) are one-shot selections. Everything else is remembered to return to. */
+const oneShot = sp => S.ui.mode === 'pen' && !(cardOf(sp, S.ui.card) || sp.cards[0] || {}).foul;
+function remember(sp) { if (!oneShot(sp)) S.ui.prev = {mode: S.ui.mode, card: S.ui.card}; }
+function restore(sp) {
+  const p = S.ui.prev;
+  S.ui.mode = p && modesOf(sp).includes(p.mode) ? p.mode : baseMode(sp);
+  S.ui.card = p && cardOf(sp, p.card) ? p.card : null;
+}
+/* player, coach, bench or unknown behind a tap */
+function entryOf(g, side, id) {
+  if (id === '?') return {n: '?', name: tr('Unknown')};
+  const p = findE(g, side, id);
+  return p ? {n: p.n, name: p.name} : {n: '', name: staffName(g, side, id), st: true};
+}
 const acts = {
   view(el) {
-    dataMsg = ''; if (el.dataset.v === 'play' && S.ui.view !== 'play') { if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(cur())); S.ui.gt = ''; S.ui.gcHide = false; }
+    dataMsg = ''; if (el.dataset.v === 'play' && S.ui.view !== 'play') { if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(cur())); S.ui.gt = ''; S.ui.gcHide = false; S.ui.card = null; S.ui.prev = null; editId = null; }
     const wasCi = S.ui.view === 'checkin', is = wasCi && cur() ? ciIssues(cur()) : [];
     rowOrd = {}; assignId = null;
     S.ui.view = el.dataset.v; save(); render();
@@ -85,6 +99,8 @@ const acts = {
   },
   'tag-col'(el) { const t = sportById(el.dataset.id).tags[+el.dataset.i]; t.c = (t.c + 1) % COLORS.length; save(); render(); },
   'tag-top'(el) { const t = sportById(el.dataset.id).tags[+el.dataset.i]; t.top = !t.top; save(); render(); },
+  'sp-flag'(el) { const s = sportById(el.dataset.id), k = el.dataset.v; s[k] = !s[k]; save(); render(); },
+  'sp-tagview'(el) { const v = sportById(el.dataset.id).tagViews, k = el.dataset.v; v[k] = !v[k]; save(); render(); },
   'sp-coach'(el) { const x = sportById(el.dataset.id); x.coachFirst = !x.coachFirst; save(); render(); },
   'sp-add'() { const n = normSport({id: 'sp-' + uid(), name: 'New sport', periods: 2, label: 'Half', score: 'Goal'}); S.sports.push(n); S.ui.setSport = n.id; save(); render(); },
   setsel(el) { S.ui.setSport = el.dataset.id; save(); render(); },
@@ -183,14 +199,17 @@ const acts = {
     const g = cur(), order = ['pre', ...spOf(g).introOrder], names = {pre: tr('Pre-game'), ref: tr('Officials'), away: tr('Away team'), home: tr('Home team')};
     const open = sd => introIds(g, sd).find(x => !g.ann[x]);
     /* the section that is due according to the intro order */
-    const due = () => order.find(sd => open(sd));
+    const players = sd => (sd === 'home' || sd === 'away') && g.roster[sd].some(e => g.ann[e.id]);
+    /* from the first announced player on, earlier sections are never shown again */
+    const floor = () => order.reduce((f, sd, i) => players(sd) ? i : f, 0);
+    const due = () => order.slice(floor()).find(sd => open(sd));
     const started = sd => introIds(g, sd).some(x => g.ann[x]);
-    const goGame = () => { S.ui.view = 'play'; if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(g)); S.ui.gt = ''; save(); render(); window.scrollTo(0, 0); toast(tr('Intro done: game on')); };
+    const goGame = () => { S.ui.card = null; S.ui.prev = null; S.ui.view = 'play'; if (S.ui.phase === 'pre') S.ui.phase = 'brk'; S.ui.mode = baseMode(spOf(g)); S.ui.gt = ''; save(); render(); window.scrollTo(0, 0); toast(tr('Intro done: game on')); };
     const jump = sd => { S.ui.side = sd; save(); render(); window.scrollTo({top: 0, behavior: 'smooth'}); toast(tr('Next: {name}', {name: names[sd]})); };
     const advance = () => { const sd = due(); if (sd) jump(sd); else goGame(); };
     const side = S.ui.side, id = open(side);
     /* Stay on the shown tab only if it is due or already in progress, otherwise switch to the due one first */
-    if (!id || (side !== due() && !started(side))) { advance(); return; }
+    if (!id || order.indexOf(side) < floor() || (side !== due() && !started(side))) { advance(); return; }
     g.ann[id] = true; save(); render();
     if (!open(side)) { advance(); return; }
     const nx = document.querySelector('.intro:not(.done)');
@@ -198,15 +217,44 @@ const acts = {
   },
   nextside() { S.ui.nextLeft = !S.ui.nextLeft; save(); render(); },
   coachfirst() { const sp = spOf(cur()); sp.coachFirst = !sp.coachFirst; save(); render(); },
-  stopclk(el) { const k = el.dataset.k; S.ui[k] = !S.ui[k]; save(); render(); },
-  evtoggle() { S.ui.evp = !S.ui.evp; save(); render(); },
+  evtoggle() { S.ui.evp = !S.ui.evp; editId = null; save(); render(); },
+  evedit(el) { editId = editId === el.dataset.id ? null : el.dataset.id; render(); },
+  evrep(el) {
+    const g = cur(), sp = spOf(g), e = g.ev.find(x => x.id === el.dataset.id); if (!e) return;
+    const d = el.dataset, old = e.tm ? g.tm.find(t => t.id === e.tm) : null;
+    if (old) g.tm = g.tm.filter(t => t !== old);
+    /* a changed goal can reopen a set that was already decided */
+    if ((e.t === 'goal' || d.t === 'goal') && e.p === g.per) g.over = false;
+    ['k', 'v', 'c', 'cn', 'd', 'tm', 'ge', 'gp'].forEach(k => delete e[k]);
+    e.t = d.t;
+    if (d.t === 'goal') {
+      if (d.k) e.k = d.k;
+      if (+d.v) e.v = +d.v;
+    } else {
+      const c = cardOf(sp, d.c), dur = +d.d;
+      Object.assign(e, {c: c.id, cn: c.name, d: dur});
+      let t = null;
+      if (dur && liveSp(g).timers) {
+        /* an existing countdown keeps its progress; the event time stays, so a later start must not move it */
+        const gone = old ? old.dur - old.rem : 0, rem = Math.max(0, dur * 1000 - gone), ent = entryOf(g, e.s, e.e);
+        t = {id: uid(), side: e.s, label: (ent.n && e.e !== '?' ? '#' + ent.n + ' ' : '') + (e.e === '?' ? '?' : ent.st ? ent.name : lastName(ent.name)), cn: c.name, dur: dur * 1000, rem: rem, st: rem ? (old ? old.st : 'wait') : 'done', began: true};
+        if (old && old.paused) t.paused = true;
+        g.tm.push(t); e.tm = t.id;
+      }
+      if (e.gt != null) penGT(sp, e, t, e.gt);
+    }
+    if (!g.tm.some(t => t.st === 'run')) g.clk = false;
+    editId = null; save(); render();
+    const why = d.t === 'pen' && outWhy(g, sp, e.e, e.st);
+    toast(tr('Action replaced') + ': ' + who(g, e) + (why ? ' ' + tr('OUT') : ''));
+  },
   /* game */
   /* tapping Goal or Penalty (also the selected one) is the moment of the whistle, so it can stop the clock at once */
-  mode(el) { S.ui.mode = el.dataset.m; S.ui.gcHide = false; stopOn(cur(), S.ui.mode); save(); render(); },
+  mode(el) { remember(spOf(cur())); S.ui.mode = el.dataset.m; S.ui.gcHide = false; stopOn(cur(), S.ui.mode); save(); render(); },
   /* closes the keypad only: penalty mode and game clock stay active, a half typed time is discarded */
   gchide() { S.ui.gc = ''; S.ui.gcHide = true; save(); render(); },
   pdur(el) { S.ui.pen = parseInt(el.dataset.d, 10); save(); render(); },
-  pcard(el) { S.ui.card = el.dataset.id; save(); render(); },
+  pcard(el) { remember(spOf(cur())); S.ui.card = el.dataset.id; save(); render(); },
   gtype(el) { S.ui.gt = el.dataset.t; save(); render(); },
   per(el) { const g = cur(); g.over = false; g.per = Math.max(1, Math.min(99, g.per + parseInt(el.dataset.d, 10))); save(); render(); },
   clk() { const g = cur(); g.clk = !(g.clk && g.tm.some(t => t.st === 'run')); if (g.clk) startWaiting(g); lastTick = performance.now(); save(); render(); },
@@ -270,15 +318,17 @@ const acts = {
     if (open) {
       /* only a player of the same side can take over the entry; other taps do nothing */
       if (side !== open.s || id === '?') return;
-      const p = findE(g, side, id), num = p.n ? '#' + p.n + ' ' : '', t = g.tm.find(x => x.id === open.tm);
+      const p = entryOf(g, side, id), num = p.n ? '#' + p.n + ' ' : '', t = g.tm.find(x => x.id === open.tm);
+      if (p.st && open.t === 'goal') return;
       open.e = id; assignId = null;
-      if (t) t.label = num + lastName(p.name);
-      toast(tr('Assigned: {name}', {name: num + p.name}) + (outWhy(g, sp, id) ? ' ' + tr('OUT') : ''));
+      if (p.st) open.st = true;
+      if (t) t.label = num + (p.st ? p.name : lastName(p.name));
+      toast(tr('Assigned: {name}', {name: num + p.name}) + (outWhy(g, sp, id, p.st) ? ' ' + tr('OUT') : ''));
       save(); render(); return;
     }
     if (!mode) return;
     if (mode === 'sub') { tapSub(g, sp, side, id); save(); render(); return; }
-    const ent = id === '?' ? {n: '?', name: tr('Unknown')} : findE(g, side, id);
+    const ent = entryOf(g, side, id);
     const nm = (ent.n && id !== '?' ? '#' + ent.n + ' ' : '') + ent.name, sd = side === 'home' ? tr('Home') : tr('Away');
     if (mode === 'goal') {
       const k = sp.goalTypes.includes(S.ui.gt) ? S.ui.gt : '', e = {id: uid(), ts: Date.now(), p: g.per, s: side, e: id, t: 'goal'};
@@ -288,10 +338,11 @@ const acts = {
       g.ev.push(e); S.ui.gt = '';
       toast(sp.score + (k ? ' · ' + k : '') + ' ' + sd + ': ' + nm + ' (' + score(g, 'home') + ':' + score(g, 'away') + ')', true);
     } else if (mode === 'pen') {
-      const c = cardOf(sp, S.ui.card) || sp.cards[0], dur = c.durs.includes(S.ui.pen) ? S.ui.pen : (c.durs[0] || 0), tid = dur ? uid() : null;
-      if (tid) g.tm.push({id: tid, side, label: id === '?' ? '?' : (ent.n ? '#' + ent.n + ' ' : '') + lastName(ent.name), cn: c.name, dur: dur * 1000, rem: dur * 1000, st: 'wait'});
+      const c = cardOf(sp, S.ui.card) || sp.cards[0], dur = c.durs.includes(S.ui.pen) ? S.ui.pen : (c.durs[0] || 0), tid = dur && liveSp(g).timers ? uid() : null;
+      if (tid) g.tm.push({id: tid, side, label: id === '?' ? '?' : ent.st ? ent.name : (ent.n ? '#' + ent.n + ' ' : '') + lastName(ent.name), cn: c.name, dur: dur * 1000, rem: dur * 1000, st: 'wait'});
       const e = {id: uid(), ts: Date.now(), p: g.per, s: side, e: id, t: 'pen', c: c.id, cn: c.name, d: dur};
       if (tid) e.tm = tid;
+      if (ent.st) e.st = true;
       g.ev.push(e);
       let gx = '';
       if (sp.gclk !== 'off' && S.ui.gc) {
@@ -300,10 +351,11 @@ const acts = {
         else if (gs !== '') { penGT(sp, e, tid && g.tm.find(x => x.id === tid), gs); gx = ' · ' + gtSum(sp, e); }
         S.ui.gc = '';
       }
-      const fouls = c.foul && id !== '?' ? ' (' + foulCnt(g, sp, id) + '/' + sp.foulLimit + ')' : '';
-      toast(c.name + (dur ? ' ' + fmtDur(dur) : '') + ' ' + sd + ': ' + nm + fouls + (outWhy(g, sp, id) ? ' ' + tr('OUT') : '') + gx + (dur ? ' (' + tr('starts when play resumes') + ')' : ''), true);
+      const fouls = c.foul && id !== '?' && !ent.st ? ' (' + foulCnt(g, sp, id) + '/' + sp.foulLimit + ')' : '';
+      toast(c.name + (dur ? ' ' + fmtDur(dur) : '') + ' ' + sd + ': ' + nm + fouls + (outWhy(g, sp, id, ent.st) ? ' ' + tr('OUT') : '') + gx + (tid ? ' (' + tr('starts when play resumes') + ')' : ''), true);
     }
-    if (mode !== baseMode(sp) && !sp.keep) S.ui.mode = baseMode(sp);
+    if (mode === 'pen' && oneShot(sp)) restore(sp);
+    else if (mode !== baseMode(sp) && !liveSp(g).keep) S.ui.mode = baseMode(sp);
     stopOn(g, mode);
     showLog();
   },

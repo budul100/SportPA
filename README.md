@@ -72,9 +72,12 @@ Optional per sport, on by default for basketball. In *Substitution* mode, tap th
 - **Sports**: name, periods and their names, overtime label, scoring and goal types, point values, set scoring, substitutions, foul limit, timeouts, primary record type, *Keep mode*, penalty cards, game clock and reset of the Breaks checklist per period. Presets cover indoor and field hockey, water polo, volleyball, basketball, ice hockey, handball and baseball.
 - **Penalty cards**: name, colour, suspension in seconds (e.g. `300, 600`; empty = none) and *out at* (`0` = never, `1` = first card, `2` = second card). Cards marked as *Foul* also count together towards the foul limit of the sport (e.g. water polo: exclusion and penalty foul; basketball: foul).
 - **Player tags**: short codes with label and colour, e.g. `G` goalkeeper. *Priority* tags can be listed first or last in lineups.
+- **Tag visibility**: tags can be shown or hidden separately in Check-in, Intro and Game.
+- **Coaches and bench**: optionally receive cards in penalty mode; counting them as team fouls is a separate switch.
+- **Replace**: every goal or penalty among the latest events can be changed to another type, keeping player and time.
 - **Intro order**: order of officials, away and home team, and coaches before or after the players. Can be changed per game under *Order* in the Check-in tab.
 
-Game clock direction and period length can also be changed per game in the Penalty row. A game keeps the settings it was created with, except for player tags, which follow the sport.
+Game clock direction and period length can also be changed per game in the Penalty row. A game keeps the settings it was created with, except for player tags, tag visibility, clock stop, penalty timers, coach and bench cards and keeping the mode, which follow the sport.
 
 ## Penalties and game clock
 
@@ -82,7 +85,8 @@ Game clock direction and period length can also be changed per game in the Penal
 
 - Choose a card, then tap the player. The countdown starts only when you confirm that play has resumed.
 - The screen warns shortly before the end and flashes on expiry until you confirm.
-- *Stop clock on goal* and *Stop clock on penalty* (each optional, set in the Game tab) stop all running countdowns as soon as you tap the mode button or record the entry.
+- *Stop clock on goal* and *Stop clock on penalty* (each optional, set per sport under *Settings > Match structure*) stop all running countdowns as soon as you tap the mode button or record the entry.
+- *Penalty timers* can be switched off per sport (default for water polo).
 
 **Game clock** (optional, off by default) records the scoreboard time and shows when a penalty ends.
 
