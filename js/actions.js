@@ -24,7 +24,8 @@ function tapSub(g, sp, side, id) {
 /* optional clock stop, separately for goals and penalties */
 function stopOn(g, mode) { const o = liveSp(g); if ((mode === 'goal' && o.stopGoal) || (mode === 'pen' && o.stopPen)) g.clk = false; }
 /* Cards not counting as foul (yellow, red, ...) are one-shot selections. Everything else is remembered to return to. */
-const oneShot = sp => S.ui.mode === 'pen' && !(cardOf(sp, S.ui.card) || sp.cards[0] || {}).foul;
+/* cards that send someone off at once never stay selected, even if they count as foul */
+const oneShot = sp => { const c = cardOf(sp, S.ui.card) || sp.cards[0] || {}; return S.ui.mode === 'pen' && (!c.foul || c.outAt === 1); };
 function remember(sp) { if (!oneShot(sp)) S.ui.prev = {mode: S.ui.mode, card: S.ui.card}; }
 function restore(sp) {
   const p = S.ui.prev;

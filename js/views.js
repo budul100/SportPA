@@ -164,8 +164,9 @@ function sportCard(s) {
     (s.cards.some(c => c.foul) ? grid(fld(tr('Foul limit'), num('foulLimit', s.foulLimit, 1), tr('Cards marked as Foul count together'))) : '') +
     (s.cards.some(c => c.foul) ? opt(tr('Team fouls per {p}', {p: esc(lc)}), 'sp-foulper', s.foulPer, tr('Shows the fouls of the current {p}, the game total in brackets. Overtime counts with the last one.', {p: esc(lc)})) : '') +
     (s.cards.some(c => c.durs.length) ? opt(tr('Penalty timers'), 'sp-flag', s.timers, tr('Countdown for every suspension in the Game tab'), '', 'timers') : '') +
-    (s.cards.length ? opt(tr('Cards for coaches and bench'), 'sp-flag', s.bench, tr('Coaches and bench can be tapped in penalty mode'),
-      s.cards.some(c => c.foul) ? opt(tr('Count as team fouls'), 'sp-flag', s.benchTeam, tr('FIBA basketball does not count them'), '', 'benchTeam') : '', 'bench') : '');
+    (s.cards.length ? opt(tr('Cards for coaches'), 'sp-flag', s.coachCards, tr('Coaches and staff can be tapped by name in penalty mode'), '', 'coachCards') +
+      opt(tr('Cards for the bench'), 'sp-flag', s.benchCards, tr('One tile for the bench in penalty mode'), '', 'benchCards') +
+      ((s.coachCards || s.benchCards) && s.cards.some(c => c.foul) ? opt(tr('Count coach and bench fouls as team fouls'), 'sp-flag', s.benchTeam, tr('FIBA basketball does not count them'), '', 'benchTeam') : '') : '');
 
   const team = opt(tr('Timeouts'), 'sp-to', s.timeouts, '',
       grid(fld(tr('Allowed per team'), num('toLimit', s.toLimit, 0), tr('0 = no limit')),
@@ -374,8 +375,10 @@ function staffCard(g, sp, side, id, role, name) {
     '<span class="bd">' + staffPills(g, sp, side, id) + (why ? '<span class="pill p-p">' + tr('OUT') + '</span>' : '') + '</span></span></button>';
 }
 function staffCards(g, sp, side) {
-  if (S.ui.mode !== 'pen' || !liveSp(g).bench) return '';
-  return staffList(g, side).map(c => staffCard(g, sp, side, c.id, tr('Coaches and staff'), c.name)).join('') + staffCard(g, sp, side, 'bench', '', tr('Bench'));
+  if (S.ui.mode !== 'pen') return '';
+  const live = liveSp(g);
+  return (live.coachCards ? staffList(g, side).map(c => staffCard(g, sp, side, c.id, tr('Coaches and staff'), c.name)).join('') : '') +
+    (live.benchCards ? staffCard(g, sp, side, 'bench', '', tr('Bench')) : '');
 }
 function pcard(g, side, e, sp) {
   const tags = gameTags(g);

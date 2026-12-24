@@ -79,7 +79,9 @@ function normSport(s) {
   if (s.timers === undefined) { const p = DEF.sports.find(x => x.id === (OLD_SPORT_IDS[s.id] || s.id)); s.timers = !p || p.timers !== false; }
   if (s.goalTime === undefined) { const p = DEF.sports.find(x => x.id === (OLD_SPORT_IDS[s.id] || s.id)); s.goalTime = !!p && !!p.goalTime; }
   s.goalTime = !!s.goalTime;
-  s.timers = !!s.timers; s.bench = !!s.bench; s.benchTeam = !!s.benchTeam;
+  s.timers = !!s.timers; /* coach cards and bench cards were one option before */
+  if (s.bench !== undefined) { s.coachCards = s.benchCards = !!s.bench; delete s.bench; }
+  s.coachCards = !!s.coachCards; s.benchCards = !!s.benchCards; s.benchTeam = !!s.benchTeam;
   s.tagViews = Object.assign({checkin: true, intro: true, play: true}, s.tagViews);
   /* set scoring, point values and substitutions: data from older versions takes them from the preset of the same sport */
   const preset = DEF.sports.find(x => x.id === (OLD_SPORT_IDS[s.id] || s.id));

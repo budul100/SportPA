@@ -73,11 +73,11 @@ Optional per sport, on by default for basketball. In *Substitution* mode, tap th
 - **Penalty cards**: name, colour, suspension in seconds (e.g. `300, 600`; empty = none) and *out at* (`0` = never, `1` = first card, `2` = second card). Cards marked as *Foul* also count together towards the foul limit of the sport (e.g. water polo: exclusion and penalty foul; basketball: foul).
 - **Player tags**: short codes with label and colour, e.g. `G` goalkeeper. *Priority* tags can be listed first or last in lineups.
 - **Tag visibility**: tags can be shown or hidden separately in Check-in, Intro and Game.
-- **Coaches and bench**: optionally receive cards in penalty mode; counting them as team fouls is a separate switch.
+- **Coaches and bench**: two separate switches let coaches (by name) and the bench receive cards in penalty mode; counting them as team fouls is a third switch. A card with *Out at* 1 sends off players and coaches and never stays preselected.
 - **Replace**: every goal or penalty among the latest events can be changed to another type, keeping player and time.
 - **Intro order**: order of officials, away and home team, and coaches before or after the players. Can be changed per game under *Order* in the Check-in tab.
 
-Game clock direction and period length can also be changed per game in the Penalty row. A game keeps the settings it was created with, except for player tags, tag visibility, clock stop, penalty timers, coach and bench cards and keeping the mode, which follow the sport.
+Game clock direction and period length can also be changed per game in the Penalty row. A game keeps the settings it was created with, except for player tags, tag visibility, clock stop, penalty timers, coach cards, bench cards and keeping the mode, which follow the sport.
 
 ## Penalties and game clock
 
