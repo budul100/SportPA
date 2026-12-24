@@ -146,15 +146,16 @@ function sportCard(s) {
       fld(tr('Number of periods'), num('periods', s.periods, 1)),
       fld(tr('Minutes per period'), num('perMin', s.perMin, 0), tr('0 = unknown')),
       fld(tr('Overtime label'), txt('otLabel', s.otLabel), tr('OT gives OT1, OT2 ...'))) +
-    '<div class="opt"><div class="row opth"><div class="grow"><b>' + tr('Scoreboard time') + '</b>' + hint(tr('Recorded with a penalty to show when it ends. Direction can be changed per game.')) + '</div>' +
-    tog('sp-gclk', s.gclk !== 'off', tr(GCLK_TXT[s.gclk])) + '</div></div>' +
-    (s.timers && s.cards.some(c => c.durs.length) ?
+    (usesPenClock(s, s.cards) ? '<div class="opt"><div class="row opth"><div class="grow"><b>' + tr('Scoreboard time') + '</b>' + hint(tr('Recorded with a penalty to show when it ends. Direction can be changed per game.')) + '</div>' +
+    tog('sp-gclk', s.gclk !== 'off', tr(GCLK_TXT[s.gclk])) + '</div></div>' : '') +
+    (usesPenClock(s, s.cards) ?
       opt(tr('Stop clock on goal'), 'sp-flag', s.stopGoal, tr('Stops all penalty countdowns when a goal is entered'), '', 'stopGoal') +
       opt(tr('Stop clock on penalty'), 'sp-flag', s.stopPen, tr('Stops all penalty countdowns when a penalty is entered'), '', 'stopPen') : '');
   const scoring = opt(tr('Record scoring'), 'sp-scoring', s.scoring, '',
     grid(fld(tr('Name'), txt('score', s.score), tr('Goal, Point, Run ...')),
       fld(tr('Special types'), txt('goalTypes', s.goalTypes.join(', ')), tr('Comma separated, empty = regular only')),
       fld(tr('Point values'), txt('ptVals', s.ptVals.join(', ')), tr('e.g. 1, 2, 3; empty = 1')))) +
+    (s.scoring ? opt(tr('Record game time of goals'), 'sp-flag', s.goalTime, tr('Keypad for the scoreboard time in goal mode'), '', 'goalTime') : '') +
     (s.scoring ? opt(tr('Score in sets'), 'sp-set', s.setScore, tr('Every period is a set with its own score'),
       grid(fld(tr('Points to win a set'), num('setPts', s.setPts, 1)), fld(tr('Points to win the last set'), num('lastPts', s.lastPts, 1)))) : '');
   const penalties = (s.cards.length ? '<div class="cgrid mute small"><span>' + tr('Name') + '</span><span></span><span>' + tr('Suspension (s)') + '</span><span>' + tr('Out at') + '</span><span></span><span></span></div>' : '') + cards +
@@ -190,7 +191,7 @@ function viewSettings() {
   const cur = sportById(S.ui.setSport);
   const list = S.sports.map(x => '<button class="team ' + (x.id === cur.id ? 'on' : '') + '" data-act="setsel" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('');
   return '<h2>' + tr('Settings') + '</h2><div class="grid2 setgrid"><div>' + list + '<button class="team" data-act="sp-add">' + tr('+ Sport') + '</button></div><div>' +
-    '<div class="mute small" style="margin-bottom:10px">' + tr('Changes apply to new games. Existing games keep the settings they were created with, except for player tags, tag visibility, clock stop, penalty timers, coach cards and keeping the mode, which always follow the sport.') + '</div>' + sportCard(cur) + '</div></div>';
+    '<div class="mute small" style="margin-bottom:10px">' + tr('Changes apply to new games. Existing games keep the settings they were created with, except for player tags and the operating options (tag visibility, clock stop, goal times, penalty timers, coach cards, keeping the mode), which always follow the sport.') + '</div>' + sportCard(cur) + '</div></div>';
 }
 
 /* Completeness check for the check-in. Only a warning, it never blocks anything (things may be missing on purpose). */
@@ -428,7 +429,7 @@ function justSubbed(g, side, since) {
 }
 /* Event text: what happened plus the detail in brackets (score, foul number, card) */
 function evText(sp, e, n, fouls) {
-  if (e.t === 'goal') return esc(sp.score) + (sp.ptVals.length ? ' +' + ptsOf(e) : '') + (e.k ? ' · ' + esc(e.k) : '') + ' (' + n + ')';
+  if (e.t === 'goal') return esc(sp.score) + (sp.ptVals.length ? ' +' + ptsOf(e) : '') + (e.k ? ' · ' + esc(e.k) : '') + (e.gt != null ? ' @ ' + fmtG(e.gt) : '') + ' (' + n + ')';
   if (e.t === 'sub') return tr('Substitution') + ' (' + esc(subTxt(cur(), e)) + ')';
   if (e.t === 'to') return tr('Timeout') + ' (' + n + (sp.toLimit ? '/' + sp.toLimit : '') + ')';
   const c = cardOf(sp, e.c), bits = [];
@@ -452,7 +453,8 @@ function rbPanel(g) {
 }
 /* Game time entry as a card in the left column: display plus a 3x4 numeric keypad */
 function clockRow(sp) {
-  if (sp.gclk === 'off' || S.ui.mode !== 'pen' || S.ui.gcHide) return '';
+  const g = cur(), pen = S.ui.mode === 'pen' && sp.gclk !== 'off' && usesPenClock(liveSp(g), sp.cards), goal = S.ui.mode === 'goal' && liveSp(g).goalTime;
+  if (!(pen || goal) || S.ui.gcHide) return '';
   const d = String(S.ui.gc || '').replace(/\D/g, '').slice(-4), bad = d && gcParse(d) === null;
   const shown = d ? parseInt(d.slice(0, -2) || '0', 10) + ':' + d.slice(-2).padStart(2, '0') : '–:––';
   const key = (k, t, ti) => '<button class="kp" data-act="kp" data-k="' + k + '"' + (ti ? ' title="' + ti + '" aria-label="' + ti + '"' : '') + '>' + t + '</button>';
@@ -460,7 +462,8 @@ function clockRow(sp) {
   return '<div class="card"><div class="row" style="flex-wrap:nowrap"><span class="mute small grow">' + tr('Game time (scoreboard)') + '</span><b class="gcv' + (d ? '' : ' mute') + '" style="font-size:30px' + (bad ? ';color:var(--bad)' : '') + '">' + shown + '</b><button data-act="gchide" title="' + tr('Hide keypad') + '" aria-label="' + tr('Hide keypad') + '">' + ico('x') + '</button></div>' +
     (bad ? '<div class="small" style="color:var(--bad)">' + tr('Seconds must be below 60') + '</div>' : '') +
     '<div class="kpad">' + kp + '</div>' +
-    '<div class="row" style="margin-top:8px"><span class="mute small">' + tr('Period') + '</span><input type="number" inputmode="numeric" min="0" style="width:72px" value="' + (sp.perMin || '') + '" placeholder="0" data-inp="gsp"><span class="mute small">' + tr('min') + '</span></div></div>';
+    /* the period length is only needed to carry a suspension over into the next period */
+    (pen ? '<div class="row" style="margin-top:8px"><span class="mute small">' + tr('Period') + '</span><input type="number" inputmode="numeric" min="0" style="width:72px" value="' + (sp.perMin || '') + '" placeholder="0" data-inp="gsp"><span class="mute small">' + tr('min') + '</span></div>' : '') + '</div>';
 }
 /* id of the event whose type is being replaced */
 let editId = null;
@@ -531,7 +534,7 @@ function viewPlay() {
       /* without penalty timers a single fixed duration needs no button */
       (!c.durs.length ? '<span class="mute small">' + tr('No suspension') + '</span>' : c.durs.length === 1 && !liveSp(g).timers ? '' : '<span class="mute small">' + tr('Suspension') + '</span>' + c.durs.map(d => '<button class="' + (S.ui.pen === d ? 'on' : '') + '" data-act="pdur" data-d="' + d + '">' + fmtDur(d) + '</button>').join('')) +
       (c.outAt ? '<span class="mute small">' + (c.outAt === 1 ? tr('Player is out') : tr('Player is out at card {n}', {n: c.outAt})) + '</span>' : '') +
-      '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" style="margin-left:auto" data-act="gclk">' + tr(GCLK_TXT[sp.gclk]) + '</button></div>';
+      (usesPenClock(liveSp(g), sp.cards) ? '<button class="' + (sp.gclk !== 'off' ? 'on' : '') + '" style="margin-left:auto" data-act="gclk">' + tr(GCLK_TXT[sp.gclk]) + '</button>' : '') + '</div>';
   }
   const modes = modesOf(sp);
   const kind = e => e.t === 'goal' ? esc(sp.score) + (sp.ptVals.length ? ' +' + ptsOf(e) : '') : esc(e.cn || tr('Penalty'));

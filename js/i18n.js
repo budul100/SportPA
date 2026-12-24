@@ -9,6 +9,8 @@ function tr(s, v) { let r = (LANG === 'de' && DE[s]) || s; if (v) r = r.replace(
 /* user-defined terms (period name, scoring name) inside a sentence: German nouns keep their capital letter */
 const inText = s => LANG === 'de' ? s : s.toLowerCase();
 const DE = {
+  "Record game time of goals": "Spielzeit bei Toren erfassen",
+  "Keypad for the scoreboard time in goal mode": "Ziffernfeld für die Zeit der Anzeigetafel im Tormodus",
   "Coaches and staff": "Trainer und Betreuer",
   "Bench": "Bank",
   "Stop clock on goal": "Uhr bei Tor stoppen",
@@ -163,7 +165,7 @@ const DE = {
   "Short codes shown next to a player, also recognised by the roster import. Priority tags are listed first in lineups.": "Kurzkürzel neben einem Spieler, auch vom Kader-Import erkannt. Prioritäts-Tags stehen in den Aufstellungen zuerst.",
   "+ Tag": "+ Tag",
   "+ Sport": "+ Sportart",
-  "Changes apply to new games. Existing games keep the settings they were created with, except for player tags, tag visibility, clock stop, penalty timers, coach cards and keeping the mode, which always follow the sport.": "Änderungen gelten für neue Spiele. Bestehende Spiele behalten ihre Einstellungen. Spieler-Tags, deren Anzeige, Uhrstopp, Strafzeituhr, Trainerkarten und das Beibehalten des Modus folgen immer der Sportart.",
+  "Changes apply to new games. Existing games keep the settings they were created with, except for player tags and the operating options (tag visibility, clock stop, goal times, penalty timers, coach cards, keeping the mode), which always follow the sport.": "Änderungen gelten für neue Spiele. Bestehende Spiele behalten ihre Einstellungen. Spieler-Tags und die Bedienoptionen (Tag-Anzeige, Uhrstopp, Torzeiten, Strafzeituhr, Trainerkarten, Modus beibehalten) folgen immer der Sportart.",
   "No officials entered": "Keine Schiedsrichter eingetragen",
   "Nobody checked in for {name}": "Niemand eingecheckt bei {name}",
   "{n} checked in without number": "{n} eingecheckt ohne Nummer",

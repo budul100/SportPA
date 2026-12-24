@@ -86,7 +86,8 @@ Game clock direction and period length can also be changed per game in the Penal
 - Choose a card, then tap the player. The countdown starts only when you confirm that play has resumed.
 - The screen warns shortly before the end and flashes on expiry until you confirm.
 - *Stop clock on goal* and *Stop clock on penalty* (each optional, set per sport under *Settings > Match structure*) stop all running countdowns as soon as you tap the mode button or record the entry.
-- *Penalty timers* can be switched off per sport (default for water polo).
+- *Penalty timers* can be switched off per sport (default for water polo). The clock direction is only offered with penalty timers and at least one card with a duration.
+- *Record game time of goals* (per sport, default for ice hockey) shows the keypad in goal mode.
 
 **Game clock** (optional, off by default) records the scoreboard time and shows when a penalty ends.
 

@@ -77,6 +77,8 @@ function normSport(s) {
   s.coachFirst = !!s.coachFirst;
   s.stopGoal = !!s.stopGoal; s.stopPen = !!s.stopPen;
   if (s.timers === undefined) { const p = DEF.sports.find(x => x.id === (OLD_SPORT_IDS[s.id] || s.id)); s.timers = !p || p.timers !== false; }
+  if (s.goalTime === undefined) { const p = DEF.sports.find(x => x.id === (OLD_SPORT_IDS[s.id] || s.id)); s.goalTime = !!p && !!p.goalTime; }
+  s.goalTime = !!s.goalTime;
   s.timers = !!s.timers; s.bench = !!s.bench; s.benchTeam = !!s.benchTeam;
   s.tagViews = Object.assign({checkin: true, intro: true, play: true}, s.tagViews);
   /* set scoring, point values and substitutions: data from older versions takes them from the preset of the same sport */
@@ -237,6 +239,8 @@ const sportById = id => S.sports.find(x => x.id === id) || S.sports[0];
 /* Tags and operating options follow the current sport settings. A game falls back to its own copy if the sport was deleted. */
 const liveSp = g => S.sports.find(x => x.id === g.sport) || g.sp;
 const gameTags = g => liveSp(g).tags;
+/* the clock direction only matters for the end of a suspension: it needs penalty timers and a card with a duration */
+const usesPenClock = (sp, cards) => sp.timers && cards.some(c => c.durs.length);
 /* team fouls include coach and bench fouls only if the sport says so */
 const isTeamFoul = (g, sp, e) => isFoul(sp, e) && (!e.st || liveSp(g).benchTeam);
 const teamTags = t => sportById(t.sport).tags;

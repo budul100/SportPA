@@ -243,6 +243,7 @@
   },
   {
    "id": "ice-hockey",
+   "goalTime": true,
    "timeouts": true,
    "toLimit": 1,
    "toPer": false,

@@ -241,7 +241,8 @@ const acts = {
         if (old && old.paused) t.paused = true;
         g.tm.push(t); e.tm = t.id;
       }
-      if (e.gt != null) penGT(sp, e, t, e.gt);
+      /* without a clock direction the recorded time stays, but no end of the suspension is calculated */
+      if (e.gt != null && sp.gclk !== 'off' && usesPenClock(liveSp(g), sp.cards)) penGT(sp, e, t, e.gt);
     }
     if (!g.tm.some(t => t.st === 'run')) g.clk = false;
     editId = null; save(); render();
@@ -250,7 +251,7 @@ const acts = {
   },
   /* game */
   /* tapping Goal or Penalty (also the selected one) is the moment of the whistle, so it can stop the clock at once */
-  mode(el) { remember(spOf(cur())); S.ui.mode = el.dataset.m; S.ui.gcHide = false; stopOn(cur(), S.ui.mode); save(); render(); },
+  mode(el) { remember(spOf(cur())); if (el.dataset.m !== S.ui.mode) S.ui.gc = ''; S.ui.mode = el.dataset.m; S.ui.gcHide = false; stopOn(cur(), S.ui.mode); save(); render(); },
   /* closes the keypad only: penalty mode and game clock stay active, a half typed time is discarded */
   gchide() { S.ui.gc = ''; S.ui.gcHide = true; save(); render(); },
   pdur(el) { S.ui.pen = parseInt(el.dataset.d, 10); save(); render(); },
@@ -335,8 +336,15 @@ const acts = {
       if (k) e.k = k;
       if (sp.ptVals.length) e.v = S.ui.pv || defPts(sp);
       S.ui.pv = defPts(sp);
+      let gx = '';
+      if (liveSp(g).goalTime && S.ui.gc) {
+        const gs = gcParse(S.ui.gc);
+        if (gs === null) gx = ' · ' + tr('invalid game time, not recorded');
+        else if (gs !== '') { e.gt = gs; gx = ' · @ ' + fmtG(gs); }
+        S.ui.gc = '';
+      }
       g.ev.push(e); S.ui.gt = '';
-      toast(sp.score + (k ? ' · ' + k : '') + ' ' + sd + ': ' + nm + ' (' + score(g, 'home') + ':' + score(g, 'away') + ')', true);
+      toast(sp.score + (k ? ' · ' + k : '') + ' ' + sd + ': ' + nm + ' (' + score(g, 'home') + ':' + score(g, 'away') + ')' + gx, true);
     } else if (mode === 'pen') {
       const c = cardOf(sp, S.ui.card) || sp.cards[0], dur = c.durs.includes(S.ui.pen) ? S.ui.pen : (c.durs[0] || 0), tid = dur && liveSp(g).timers ? uid() : null;
       if (tid) g.tm.push({id: tid, side, label: id === '?' ? '?' : ent.st ? ent.name : (ent.n ? '#' + ent.n + ' ' : '') + lastName(ent.name), cn: c.name, dur: dur * 1000, rem: dur * 1000, st: 'wait'});
@@ -345,7 +353,7 @@ const acts = {
       if (ent.st) e.st = true;
       g.ev.push(e);
       let gx = '';
-      if (sp.gclk !== 'off' && S.ui.gc) {
+      if (sp.gclk !== 'off' && usesPenClock(liveSp(g), sp.cards) && S.ui.gc) {
         const gs = gcParse(S.ui.gc);
         if (gs === null) gx = ' · ' + tr('invalid game time, not recorded');
         else if (gs !== '') { penGT(sp, e, tid && g.tm.find(x => x.id === tid), gs); gx = ' · ' + gtSum(sp, e); }
